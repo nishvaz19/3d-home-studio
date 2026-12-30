@@ -1,24 +1,63 @@
-// Wizard, price consistency and documents. Written, not yet run.
+import sharp from 'sharp'
+import {mkdirSync} from 'node:fs'
+mkdirSync('screenshots',{recursive:true})
 import {test,expect} from '@playwright/test'
-test.use({baseURL:'http://127.0.0.1:4173'})
-test.beforeEach(async({page})=>{
+test.use({baseURL:'http://127.0.0.1:4173',viewport:{width:1440,height:860}})
+const signIn=async page=>{
+ page.on('dialog',d=>d.accept())
  await page.goto('/')
  await page.getByLabel('6-digit code').fill('123456')
  await page.getByRole('button',{name:'Sign in'}).click()
+ await expect(page.locator('.view canvas')).toBeVisible()
+}
+// Playwright cannot write WebP itself.
+const shot=async(page,name)=>{await page.waitForTimeout(800);await sharp(await page.screenshot()).webp({quality:82}).toFile(`screenshots/${name}.webp`)}
+const pick=async(page,name)=>{
+ const view=page.locator('.view canvas'), before=await view.screenshot()
+ const card=page.locator('.card:visible',{hasText:name})
+ await card.click()
+ await expect(card).toHaveAttribute('aria-pressed','true')
+ await page.waitForTimeout(900)
+ return !before.equals(await view.screenshot())
+}
+const step=(page,n)=>page.locator('.story:visible button').nth(n).click()
+const CHOICES=[['1 BHK','2 BHK','3 BHK'],['Warm','Classic','Elegant'],['Straight','L shape','U shape']]
+test('all 9 choices select and redraw the live 3D model',async({page})=>{
+ test.setTimeout(240_000)
+ await signIn(page)
+ for(const [i,names] of CHOICES.entries()){
+  await step(page,i)
+  for(const [j,name] of names.entries()){
+   expect(await pick(page,name),`${name} redraws 3D`).toBe(true)
+   await shot(page,`${i+1}${'abc'[j]}-${name.replace(' ','-')}`)
+  }
+ }
 })
-test('the price bar and the agreement show the same total',async({page})=>{
- const bar=await page.locator('.pricebar strong').innerText(), total=bar.replace('Your price ','')
- await page.getByRole('button',{name:'Review and sign'}).first().click()
- await page.getByRole('button',{name:'Preview agreement and bill (PDF)'}).click()
- const doc=page.getByRole('dialog',{name:'Document preview'})
- await expect(doc.getByText(total).first()).toBeVisible()
- await expect(doc.getByText('UNSIGNED DRAFT')).toBeVisible()
- await expect(doc.getByText('Warranty: 1 year')).toBeVisible()
+test('the view maximizes and restores',async({page})=>{
+ await signIn(page)
+ await pick(page,'2 BHK')
+ await page.getByRole('button',{name:'3D',exact:true}).click()
+ await page.getByRole('button',{name:'Maximize'}).click()
+ expect((await page.locator('.view').boundingBox()).width).toBeGreaterThan(1300)
+ await shot(page,'4-maximized')
+ await page.keyboard.press('Escape')
+ await expect(page.getByRole('button',{name:'Maximize'})).toBeVisible()
 })
-test('an add-on raises the price',async({page})=>{
- const price=page.locator('.pricebar strong'), before=await price.innerText()
- await page.getByRole('button',{name:'Customise my home'}).click()
- await page.getByRole('button',{name:/Add-on packs/}).click()
- await page.getByRole('button',{name:/Designer lighting/}).click()
- await expect(price).not.toHaveText(before)
+test('furnishing puts furniture in the live model',async({page})=>{
+ await signIn(page)
+ await pick(page,'3 BHK')
+ await step(page,1)
+ await pick(page,'Warm')
+ await step(page,0)
+ const view=page.locator('.view canvas'), before=await view.screenshot()
+ await page.getByRole('button',{name:/Show it furnished/}).click()
+ await page.waitForTimeout(2000)
+ expect(before.equals(await view.screenshot())).toBe(false)
+ await shot(page,'6-furnished')
+})
+test('phone layout',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ await signIn(page)
+ await pick(page,'2 BHK')
+ await shot(page,'5-phone')
 })

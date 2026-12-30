@@ -1,3 +1,4 @@
+import {CRIBS} from './cribs.js'
 import {BACKLOG_ITEMS,BACKLOG_MATERIALS} from './backlog.js'
 import {DESI_ITEMS} from './desi.js'
 import {DESI2_ITEMS} from './desi2.js'
@@ -96,7 +97,12 @@ export const CATALOG={
  purifier:S('Water purifier','Plumbing',.3,.2,.45,'#dfe7ea',1.4), router:S('WiFi router','Electrical',.3,.15,.1,'#222222',1.8), mcb:S('MCB box','Electrical',.4,.12,.3,'#777777',1.6),
  socket:S('Power socket','Electrical',.2,.08,.2,'#e0a100',.4), light:S('Ceiling light','Electrical',.4,.4,.08,'#ffe08a',2.9),
  tap:S('Water point','Plumbing',.15,.15,.15,'#2474c4',.9), drain:S('Floor drain','Plumbing',.2,.2,.03,'#14507f',.02),
+ auto_cupboard:I('Automatic cupboards',1.2,.6,2.1,'#efe9dc',.6), hotcold_sink:I('Hot and cold sink',.9,.6,.9,'#b9c0c9',.6), built_oven:I('Built-in oven',.6,.6,.9,'#222428',.6),
+ iot_fridge:I('IoT smart fridge',.9,.7,1.85,'#4a4f57',.8), smart_tv:I('Smart TV and sound bar',1.8,.4,1.5,'#222428',.6), pool_table:I('Pool table',2.1,1.2,.85,'#2f6b45',.5),
+ cassette_ac:S('Central AC unit','HVAC',.8,.8,.15,'#f4f4f0',2.8),
  ac:S('Air conditioner','HVAC',.9,.22,.3,'#dfe7ea',2.4), fan:S('Ceiling fan','HVAC',1.2,1.2,.06,'#6e4a34',2.7)}
 export const MATERIALS={wood:{roughness:.55,metalness:0},fabric:{roughness:1,metalness:0},metal:{roughness:.25,metalness:.85},...BACKLOG_MATERIALS}
 export const FINISHES={fibre_cement_board:'#b9b7b0',micro_cement:'#a7a39c',hpl_cladding:'#6f5846',terracotta_shingle:'#b4552f',antifungal_white:'#eef3e8',pondy_yellow:'#e8c15a',sandstone:'#c98f5f',ivory:'#f3ead7',indigo_limewash:'#7f93b8',stucco:'#d9cbb3',stone_cladding:'#8d877c',exposed_brick:'#a5553a',damask:'#b9848c',wood_panel:'#7a5230',teak:'#8b5a2b',charcoal:'#3a3d40',venetian:'#e4d8c4',terracotta:'#c4673f',oxide:'#d9a441',lime:'#f1efe6',laterite:'#a5553a',sage:'#a9bca0'}
 export const FLOORS={outdoor_tile:'#9b8f80',black_galaxy_granite:'#17181c',steel_grey_granite:'#6b6e73',kashmir_white_granite:'#d9d6cf',banswara_white_marble:'#eceae4',udaipur_green_marble:'#3c6b58',ambaji_marble:'#f3f1ec',athangudi_tile:'#b5563a',vitrified_ivory:'#e9e1cd',anti_skid_tile:'#a9a59c',teak_plank:'#8b5a2b',sheesham_plank:'#6b3a22',bamboo_plank:'#c4a46a',black_granite:'#222426',tan_brown_granite:'#5a3a30',jaisalmer:'#d8b25c',makrana_white:'#f0efea',green_marble:'#2f5d47',terrazzo:'#c9c0b4',chettinad:'#9d4b36',kota:'#7d857f',wood:'#8a5a36',tile:'#d8d2c4'}
+
+for(const [k,name,,,,w,d,h,p] of CRIBS)CATALOG[k]=I(name,w,d,h,p[0][6],.5)

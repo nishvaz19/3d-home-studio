@@ -1,6 +1,9 @@
+import Extras3D from './Extras3D.jsx'
+import Motion from './Motion.jsx'
+import Living from './Living.jsx'
 import {useState,useEffect,useMemo,useRef,Suspense} from 'react'
 import {Openings,Spread,Rig,Compass,Floor,Grills,Flap} from './Details.jsx'
-import {useView} from '../../store/useView.js'
+import {useView,camera} from '../../store/useView.js'
 import {sunPosition} from '../../utils/sun.js'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
 import {OrbitControls,PointerLockControls,useGLTF} from '@react-three/drei'
@@ -10,7 +13,7 @@ import {useHome} from '../../store/useHome.js'
 import {len,T,H,onLevel,bounds,blocked} from '../../utils/geometry.js'
 import {CATALOG,FINISHES,FLOORS,MATERIALS} from '../../catalog/items.js'
 // NX-181 lighting scenes: [sky, light colour, ambient, sun]
-const MOODS={'Morning sun':['#ffe9c9','#fff1d0',.9,2.4],'Warm evening':['#e8a06a','#ffb870',.7,1.2],'Diwali festival':['#241a3a','#ffb060',.35,.3],'Night mood':['#10162a','#8aa0ff',.25,.25]}
+const MOODS={'Morning sun':['#ffe9c9','#fff1d0',.9,2.4],'Warm evening':['#f0b98a','#ffdcb4',1.7,1.3],'Diwali festival':['#241a3a','#ffb060',.35,.3],'Night mood':['#10162a','#8aa0ff',.25,.25]}
 function tiles(){
  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')
  g.fillStyle='#a94f32';g.fillRect(0,0,64,64);g.fillStyle='#7c3522';for(let x=0;x<64;x+=16)g.fillRect(x,0,3,64);g.fillRect(0,58,64,6)
@@ -56,7 +59,7 @@ export default function Scene({sun,cutaway,walk,before}){
   io.observe(box.current);document.addEventListener('visibilitychange',sync);return()=>{io.disconnect();document.removeEventListener('visibilitychange',sync)}},[])
  const sunAt=v3.city?sunPosition(v3.city,v3.month,sun,home.north||0):null
  const mood=MOODS[v3.scene], map=useMemo(tiles,[]),a=(sun-6)/12*Math.PI,ground=new THREE.Plane(new THREE.Vector3(0,1,0),-level*H)
- const top=Math.max(0,...home.walls.map(w=>w.level||0)),open=cutaway&&!walk
+ const top=Math.max(0,...home.walls.map(w=>w.level||0)),open=cutaway&&!walk&&!v3.inside
  const drop=e=>{e.preventDefault();const type=e.dataTransfer.getData('type');if(!CATALOG[type])return
   const r=three.gl.domElement.getBoundingClientRect(),p=new THREE.Vector3()
   three.raycaster.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),three.camera)
@@ -64,11 +67,22 @@ export default function Scene({sun,cutaway,walk,before}){
  const move=e=>{const p=new THREE.Vector3();if(drag&&e.ray.intersectPlane(ground,p))setDrag({...drag,x:p.x,z:p.z,moved:true})}
  const up=()=>{if(drag?.moved){const {moved,...i}=drag;place(i)}setDrag(null)}
  return <div ref={box} className="view" onDragOver={e=>e.preventDefault()} onDrop={drop} onPointerUp={up}>
-  <Canvas key={(walk?'walk':'orbit')+v3.low} shadows={!v3.low} dpr={v3.low?1:[1,1.5]} frameloop={shown?'always':'never'} camera={{position:[20,13,22],fov:walk?70:45}} gl={{preserveDrawingBuffer:true,antialias:!v3.low}} onCreated={t=>{if(import.meta.env.DEV)window.__t=t;setThree(t)}}>
+  {!walk&&<div className="roompad">{(home.rooms||[]).filter(r=>!r.level).map(r=><button key={r.id||r.name} aria-pressed={v3.inside===r.name} onClick={()=>{useView.setState({inside:r.name});camera('room')}}>{r.name}</button>)}
+    {v3.inside&&<button onClick={()=>camera('reset')}>Whole house</button>}
+    <button aria-pressed={v3.scene==='Warm evening'} onClick={()=>useView.setState({scene:v3.scene==='Warm evening'?'':'Warm evening'})}>Evening light</button>
+    <span className="switches">
+    <button aria-pressed={v3.scene==='Night mood'} onClick={()=>useView.setState({scene:v3.scene==='Night mood'?'':'Night mood'})}>Night</button>
+    {(()=>{const names=v3.inside?[v3.inside]:(home.rooms||[]).filter(r=>!r.level).map(r=>r.name), on=names.length>0&&names.every(n=>v3.lights[n])
+      return <button aria-pressed={on} onClick={()=>useView.setState({lights:{...v3.lights,...Object.fromEntries(names.map(n=>[n,!on]))}})}>{v3.inside?'Room light':'All lights'}: {on?'on':'off'}</button>})()}
+    {!v3.inside&&['gate','garage'].map(k=><button key={k} aria-pressed={v3[k]} onClick={()=>useView.setState({[k]:!v3[k]})}>{v3[k]?'Close':'Open'} {k}</button>)}
+    </span></div>}
+  {!walk&&<div className="viewpad">{[['in','+','Zoom closer'],['out','−','Zoom farther'],['left','⟲','Rotate view left'],['right','⟳','Rotate view right'],['top','Top','Look from above'],['reset','Fit','Fit house in view']].map(([k,t,l])=><button key={k} title={l} aria-label={l} onClick={()=>camera(k)}>{t}</button>)}</div>}
+  <Canvas key={(walk?'walk':'orbit')+v3.low} shadows={!v3.low} dpr={v3.low?1:[1,1.5]} frameloop={shown?'always':'never'} camera={{position:[17,12,19],fov:walk?70:45}} gl={{preserveDrawingBuffer:true,antialias:!v3.low}} onCreated={t=>{if(import.meta.env.DEV)window.__t=t;setThree(t)}}>
+   <Living home={home} outdoor={!walk&&!v3.inside}/>
    <color attach="background" key={v3.scene} args={[mood?.[0]||(sun<7||sun>17?'#8a86a8':'#dbe7ea')]}/>
-   <hemisphereLight key={'h'+v3.scene} args={[mood?.[1]||'#fff','#5f8f3a',mood?.[2]??.9]}/>
+   <hemisphereLight key={'h'+v3.scene} args={[mood?.[1]||'#fff','#b7a58c',mood?.[2]??.9]}/>
    <directionalLight castShadow position={sunAt||[6+Math.cos(a)*15,Math.sin(a)*15+1,12]} intensity={mood?.[3]??2} color={mood?.[1]||'#fff'} shadow-mapSize={[2048,2048]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15}/>
-   <mesh userData={{helper:true}} receiveShadow rotation-x={-Math.PI/2} position={[6,-.06,4.5]} onPointerMove={move}><planeGeometry args={[60,60]}/><meshStandardMaterial color="#5f8f3a"/></mesh>
+   <mesh userData={{helper:true}} receiveShadow rotation-x={-Math.PI/2} position={[6,-.06,4.5]} onPointerMove={move}><planeGeometry args={[240,240]}/><meshStandardMaterial color="#c3cdb4"/></mesh>
    {Array.from({length:top+1},(_,n)=>n).filter(n=>!open||n<=level).map(n=>{const h=onLevel(home,n),b=bounds(h.walls);if(!b)return null
     return <Spread key={n} y={n*H+(v3.explode&&!walk?n*2.5:0)}>
      <mesh receiveShadow rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,0,(b.z1+b.z2)/2]} onPointerMove={move}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><Floor name={home.floor} color={FLOORS[home.floor]||'#c9c0b4'} w={b.x2-b.x1} d={b.z2-b.z1}/></mesh>
@@ -80,16 +94,17 @@ export default function Scene({sun,cutaway,walk,before}){
      <Openings h={h} b={b} chhajja={home.chhajja} cut={open&&n===level}/>
      {h.items.filter(i=>!s.hidden[CATALOG[i.type].layer]).map(i=>{const v=drag?.id===i.id?drag:i,c=CATALOG[i.type]
       return <group key={i.id} position={[v.x,v.lift||0,v.z]} rotation-y={v.rot*Math.PI/180} onPointerDown={e=>{if(walk||before)return;e.stopPropagation();select(i.id);setDrag(i)}}>
-       <Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Model type={i.type} mat={i.mat}/></Suspense>{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
+       <Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Motion type={i.type} open={selected===i.id}><Model type={i.type} mat={i.mat}/></Motion></Suspense>{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
        {selected===i.id&&v3.guides&&!c.layer&&<mesh userData={{helper:true}} position={[0,.015,c.d/2+Math.max(.6,c.clear)/2]} rotation-x={-Math.PI/2}><planeGeometry args={[c.w,Math.max(.6,c.clear)]}/><meshBasicMaterial color="#2f9d55" transparent opacity={.35}/></mesh>}
        {selected===i.id&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#d9a441"/></mesh>}</group>})}
      {!open&&n===0&&home.roof&&<Verandah b={b} map={map}/>}
      {!open&&n===0&&home.roof&&v3.grills&&<Grills b={b}/>}
-     {!open&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}>{roofParts(b,home.court).map((r,k)=><Roof key={k} b={r} y={H} map={map}/>)}</Spread>}
+     {!open&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}>{roofParts(b,home.court).map((r,k)=><Roof key={k} b={r} y={H} map={map}/>)}</Spread>}
     </Spread>})}
    {v3.scene==='Diwali festival'&&[[1,1],[11,1],[1,8],[11,8],[6,10]].map(([x,z])=><pointLight key={x+'-'+z} position={[x,1.4,z]} color="#ffb020" intensity={6} distance={6}/>)}
+   <Extras3D/>
    <Compass north={home.north}/>
    <Rig/>
-   {walk?<Walk home={home}/>:<OrbitControls makeDefault enabled={!drag} target={[6,2,4.5]} maxPolarAngle={1.5}/>}
+   {walk?<Walk home={home}/>:<OrbitControls autoRotate={!!home.wizard?.drone} autoRotateSpeed={.8} makeDefault enabled={!drag} target={[6,2,4.5]} maxPolarAngle={1.5}/>}
   </Canvas></div>
 }

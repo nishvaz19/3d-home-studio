@@ -1,3 +1,7 @@
+import {picture} from '../../utils/image.js'
+import {inside as roomRect} from '../../utils/furnish.js'
+import {useHome} from '../../store/useHome.js'
+import {bounds} from '../../utils/geometry.js'
 // Door designs, thresholds, chhajja, camera buttons, exploded floors and exports.
 import {useEffect,useMemo,useRef} from 'react'
 import {useFrame,useThree} from '@react-three/fiber'
@@ -83,6 +87,21 @@ export function Flap({c,open}){
 }
 export function Rig(){
  const cmd=useView(v=>v.cmd), {camera,controls,gl,scene}=useThree()
+ const size=useThree(t=>t.size), box=useHome(h=>{const b=bounds(h.home.walls);return b?[b.x1,b.x2,b.z1,b.z2].join():''})
+ // Frame the whole house: on a new size, a resized view (maximize) or Reset view.
+ const seen=useRef(box)
+ // Step inside: stand near one corner of the room at eye height and look across it.
+ const enter=()=>{const s=useHome.getState().home, name=useView.getState().inside, room=s.rooms?.find(r=>r.name===name&&!r.level), r=room&&roomRect(s.walls.filter(w=>!w.level),room);if(!r||!controls)return false
+  const cx=(r.x1+r.x2)/2, cz=(r.z1+r.z2)/2
+  camera.fov=75;camera.updateProjectionMatrix();controls.target.set(cx,.9,cz);camera.position.set(r.x1+.25,1.7,r.z2-.25);controls.update();return true}
+ const fit=dir=>{if(!controls||!box)return
+  if(!dir&&useView.getState().inside&&enter())return
+  useView.setState({inside:''});camera.fov=45;camera.updateProjectionMatrix()
+  const [x1,x2,z1,z2]=box.split(',').map(Number), v=camera.fov*Math.PI/360, across=Math.atan(Math.tan(v)*size.width/size.height)
+  const off=dir||camera.position.clone().sub(controls.target)
+  controls.target.set((x1+x2)/2,1,(z1+z2)/2+1.3)
+  camera.position.copy(controls.target).add(off.setLength((Math.hypot(x2-x1,z2-z1)/2+2.6)/Math.sin(Math.min(v,across))*.9));controls.update()}
+ useEffect(()=>{if(box!==seen.current){seen.current=box;useView.setState({inside:''})}fit()},[box,controls,size.width,size.height])
  useEffect(()=>{
   if(!cmd)return
   if(cmd.type==='glb'){const hidden=[];scene.traverse(o=>{if(o.userData.helper&&o.visible){o.visible=false;hidden.push(o)}});const restore=()=>hidden.forEach(o=>o.visible=true)
@@ -93,7 +112,9 @@ export function Rig(){
   if(cmd.type==='in'||cmd.type==='out')off.setLength(THREE.MathUtils.clamp(off.length()*(cmd.type==='in'?.8:1.25),3,60))
   if(cmd.type==='left'||cmd.type==='right')off.applyAxisAngle(new THREE.Vector3(0,1,0),cmd.type==='left'?-Math.PI/8:Math.PI/8)
   if(cmd.type==='top')off.set(0,off.length(),.01)
-  if(cmd.type==='reset'){t.set(6,2,4.5);off.set(14,11,17.5)}
+  if(cmd.type==='room')return void enter()
+  if(cmd.type==='top'&&useView.getState().inside){useView.setState({inside:''});fit(new THREE.Vector3(.01,20,.01));return}
+  if(cmd.type==='reset')return fit(new THREE.Vector3(14,11,17.5))
   camera.position.copy(t).add(off);controls.update()
  },[cmd])
  return null
@@ -110,6 +131,6 @@ function panorama(gl,scene){
  const px=new Uint8Array(W*H*4);gl.readRenderTargetPixels(out,0,0,W,H,px);gl.setRenderTarget(null)
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'), img=g.createImageData(W,H)
  for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4)
- g.putImageData(img,0,0);save('panorama.png',c.toDataURL())
+ g.putImageData(img,0,0);(p=>save(p.download,p.href))(picture(c,'panorama'))
  cube.dispose();out.dispose();mat.dispose()
 }

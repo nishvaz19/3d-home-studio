@@ -1,5 +1,13 @@
 # 3D Home Studio
 
+## What you can build
+
+[![2 BHK with porch, gate lights, garden and garage](docs/screenshots/luxury.webp)](docs/screenshots/luxury.webp)
+
+An earlier preview of the luxury options.
+
+## Run it
+
 Start (Codespaces default image or local, Node 20+): `npm install && npm run dev`, then open port 5173.
 nginx site, `/api` and seeded Postgres on port 8080: `./run.sh` (prints the sign-in codes).
 Standalone on Vercel (no server or database; projects stay in the browser): import the repo and set `ACCESS_CODE` to 6 digits.

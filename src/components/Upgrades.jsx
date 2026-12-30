@@ -1,3 +1,4 @@
+import {extOf} from '../utils/image.js'
 import {useState} from 'react'
 import * as THREE from 'three'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
@@ -20,7 +21,7 @@ function card(home){
  g.fillStyle='#fff8ec';g.fillRect(0,0,1080,1080);g.fillStyle='#3a2a1a'
  const p=priceHome(home);g.font='bold 60px sans-serif';g.fillText('3D Home Studio',80,160);g.font='44px sans-serif'
  ;[`Built-up area: ${p.area.toFixed(0)} m²`,`Rooms: ${(home.rooms||[]).length}`,`Items: ${home.items.length}`,`Estimate: ${inr(p.total)}`,'Placeholder rates, not a quotation.'].forEach((t,i)=>g.fillText(t,80,320+i*110))
- c.toBlob(b=>save(b,'home-summary.png','image/png'))
+ c.toBlob(b=>save(b,`home-summary.${extOf(b.type)}`,b.type),'image/webp',.9)
 }
 export default function Upgrades(){
  const s=useHome(),home=s.home,[open,setOpen]=useState(false)

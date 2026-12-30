@@ -20,8 +20,8 @@ export default function Gate({children}){
  const add=async()=>{const r=await api('users',{method:'POST',body:JSON.stringify({name,role})});if(!r.ok)return setMsg('Could not add the user.')
   setMsg(`Code for ${name}: ${(await r.json()).code}. Note it now; it is not shown again.`);setName('');refresh()}
  const remove=async u=>{await api(`users?id=${u.id}`,{method:'DELETE'});if(u.id===customer)open('');refresh()}
- if(!user)return <div className="bar"><h1>3D Home Studio</h1><label>6-digit code <input type="password" inputMode="numeric" maxLength="6" value={code} onChange={e=>setCode(e.target.value)} onKeyDown={e=>e.key==='Enter'&&login()}/></label><button onClick={login}>Sign in</button>{LOCAL&&import.meta.env.DEV&&<button onClick={()=>signIn({id:'guest',name:'Developer',role:'designer'})}>Local development: skip</button>}<span role="alert">{msg}</span></div>
- return <><div className="bar"><strong>{user.name} ({user.role})</strong>
+ if(!user)return <div className="signin"><h1>See your home before you build it</h1><p>Pick a size, colours and kitchen. Watch it in 3D with your price.</p><label>6-digit code <input type="password" inputMode="numeric" maxLength="6" value={code} onChange={e=>setCode(e.target.value)} onKeyDown={e=>e.key==='Enter'&&login()}/></label><button onClick={login}>Sign in</button>{LOCAL&&import.meta.env.DEV&&<button onClick={()=>signIn({id:'guest',name:'Developer',role:'designer'})}>Local development: skip</button>}<span role="alert">{msg}</span></div>
+ return <><div className="bar account"><strong>{user.name} ({user.role})</strong>
    {!LOCAL&&user.role!=='customer'&&<label>Customer project <select value={customer} onChange={e=>open(e.target.value)}><option value="">Choose</option>{users.filter(u=>u.role==='customer').map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
    {user.role==='admin'&&<><input aria-label="New user name" placeholder="New user name" value={name} onChange={e=>setName(e.target.value)}/>
     <select aria-label="Role" value={role} onChange={e=>setRole(e.target.value)}><option>customer</option><option>designer</option></select><button onClick={add}>Add user</button>

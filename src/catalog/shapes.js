@@ -1,3 +1,4 @@
+import {CRIBS} from './cribs.js'
 // Composed 3D parts per item (truck studio DETAIL technique). Base at y=0, front is +z.
 // box: [sx,sy,sz, x,y,z, colour]   cylinder: ['c', radius,height, x,y,z, colour]
 import {DESI_SHAPES} from './desiShapes.js'
@@ -22,6 +23,13 @@ export const SHAPES={
  mandir:(w,d,h)=>[...cabinet(w,d,h*.35,2),B(w,.05,d,0,h*.4,0),...[-1,1].map(a=>C(.035,h*.45,a*(w/2-.08),h*.62,d/2-.08,BRASS)),...jaali(w-.1,h*.45,-d/2+.02,h*.4),B(w,.08,d,0,h*.88,0,DARK),C(.12,.14,0,h*.96,0,BRASS)],
  gas_cylinder:(w,d,h)=>[C(w/2,h*.75,0,h*.4,0,'#c0392b'),C(w/4,h*.08,0,h*.82,0,'#c0392b'),C(w/3,h*.1,0,h*.92,0,BLACK),C(w/2.2,.04,0,.02,0,BLACK)],
  purifier:(w,d,h)=>[B(w,h,d,0,h/2,0,WHITE),B(w*.7,h*.4,.02,0,h*.65,d/2,GLASS),C(.015,.06,0,.04,d/2+.03,STEEL)],
+ auto_cupboard:(w,d,h)=>cabinet(w,d,h,3,CREAM),
+ hotcold_sink:(w,d,h)=>[...cabinet(w,d,h-.05,2),B(w,.05,d,0,h-.025,0,STEEL),B(w*.5,.02,d*.6,0,h+.005,0,BLACK),C(.02,.3,0,h+.15,-d*.35,STEEL),C(.02,.04,-.1,h+.04,-d*.35,'#c0392b'),C(.02,.04,.1,h+.04,-d*.35,'#2e6fb5')],
+ built_oven:(w,d,h)=>[B(w,h,d,0,h/2,0,STEEL),B(w*.8,h*.45,.02,0,h*.5,d/2,BLACK),B(w*.7,.03,.04,0,h*.8,d/2+.02,STEEL)],
+ iot_fridge:(w,d,h)=>[B(w,h,d,0,h/2,0,'#4a4f57'),B(.01,h,.02,0,h/2,d/2,BLACK),B(w*.3,h*.2,.02,w*.22,h*.65,d/2+.005,GLASS)],
+ smart_tv:(w,d,h)=>[...cabinet(w,d,.45,3,DARK),B(w*.8,.09,.12,0,.5,.05,BLACK),B(w*.85,h*.55,.05,0,h*.72,-d/4,BLACK)],
+ pool_table:(w,d,h)=>[...legs(w,d,h-.15),B(w,.15,d,0,h-.075,0,DARK),B(w-.14,.02,d-.14,0,h,0,GREEN),C(.03,.05,.3,h+.03,0,WHITE),C(.03,.05,-.4,h+.03,.1,CLOTH)],
+ cassette_ac:(w,d,h)=>[B(w,h,d,0,h/2,0,WHITE),B(w*.6,.02,d*.6,0,0,0,STEEL)],
  chimney:(w,d,h)=>[B(w,h*.18,d,0,h*.09,0,STEEL),B(w*.6,h*.2,d*.7,0,h*.28,-d*.12,STEEL),B(w*.28,h*.62,d*.4,0,h*.69,-d*.25,STEEL),...range(3,i=>[C(.025,.01,-.15+i*.15,.0,d*.25,'#ffe08a')])],
  spice_pull_out:(w,d,h)=>[B(w,.04,d,0,.02,0,STEEL),...[.25,.55,.85].map(y=>B(w,.02,d,0,h*y,0,STEEL)),...range(3,j=>range(4,i=>[C(w*.2,.14,0,h*[.25,.55,.85][j]+.09,-d/2+.08+i*(d-.16)/3,CREAM)])),B(w,h,.03,0,h/2,d/2,WOOD)],
  shoe_bench:(w,d,h)=>[...cabinet(w,d,h-.1,3),B(w,.1,d,0,h-.05,0,CLOTH)],
@@ -97,3 +105,5 @@ export const SHAPES={
  rcc_beam:(w,d,h)=>[B(w,h,d,0,h/2,0,'#a8a29a')],
  septic_tank:(w,d,h)=>[B(w,h,d,0,h/2,0,'#8d877c'),...[-1,1].map(a=>C(.25,.05,a*w/4,h+.02,0,BLACK))]
 }
+
+for(const [k,,,,,,,,p] of CRIBS)SHAPES[k]=(w,d,h)=>p.map(([a,b,c,x,y,z,col])=>[a*w,b*h,c*d,x*w,y*h,z*d,col])

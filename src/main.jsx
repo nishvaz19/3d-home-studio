@@ -1,4 +1,5 @@
-import {useState} from 'react'
+import {picture} from './utils/image.js'
+import {useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import Plan from './components/2d/Plan.jsx'
 import Scene from './components/3d/Scene.jsx'
@@ -7,6 +8,7 @@ import {CATALOG,FINISHES,FLOORS,MATERIALS} from './catalog/items.js'
 import {assess,toCSV,onLevel,setH,setT} from './utils/geometry.js'
 import './style.css'
 import Wizard from './components/Wizard.jsx'
+import {STEPS} from './utils/wizard.js'
 import {priceHome,inr,rateFor} from './utils/pricing.js'
 import Backlog from './components/Backlog.jsx'
 import Upgrades from './components/Upgrades.jsx'
@@ -24,7 +26,8 @@ const file=(name,text)=>save(name,URL.createObjectURL(new Blob([text])))
 function App(){
  const t_=useT()
  const staff=useSession(x=>x.user?.role!=='customer'), s=useHome(), {home,selected}=s
- const [tool,setTool]=useState('select'),[sun,setSun]=useState(10),[cutaway,setCut]=useState(true),[chair,setChair]=useState(false),view=useState({zoom:1,find:'',dims:true,labels:true}),[walk,setWalk]=useState(false),[before,setBefore]=useState(false),[note,setNote]=useState('')
+ const [tool,setTool]=useState('select'),[sun,setSun]=useState(10),[cutaway,setCut]=useState(true),[chair,setChair]=useState(false),view=useState({zoom:1,find:'',dims:true,labels:true}),[walk,setWalk]=useState(false),[before,setBefore]=useState(false),[note,setNote]=useState(''),[tab,setTab]=useState('Design'),[show,setShow]=useState('split'),[max,setMax]=useState(false)
+ useEffect(()=>{const esc=e=>e.key==='Escape'&&setMax(false);addEventListener('keydown',esc);return ()=>removeEventListener('keydown',esc)},[])
  const rates=home.biz?.rates||{}, setRates=v=>useHome.setState(st=>({home:{...st.home,biz:{...st.home.biz,rates:v}}})), [v]=view
  setH(home.height||3);setT(home.thickness||.2)
  const issues=[...new Set([0,1,s.level])].flatMap(n=>assess(onLevel(home,n),chair)), price=priceHome(home), rows=price.rows, item=home.items.find(i=>i.id===selected)
@@ -36,49 +39,68 @@ function App(){
   if(!put){const h=await r.json();if(!h)return setNote(LOCAL?'Nothing saved in this browser yet.':'Nothing saved on the server yet.');open(h)}
   setNote(LOCAL?(put?'Saved in this browser.':'Loaded from this browser.'):put?'Saved to server.':'Loaded from server.')}catch{setNote(LOCAL?'Could not use browser storage.':'Server request failed. Check that the API is running.')}}
  const pick=(key,options)=><label>{key}<select value={home[key]} onChange={e=>s.edit(h=>({...h,[key]:e.target.value}))}>{Object.keys(options).map(o=><option key={o}>{o}</option>)}</select></label>
- return <>
-  <header><h1>3D Home Studio</h1>
-   {['select','wall','door','window','room'].map(t=><button key={t} aria-pressed={tool===t} onClick={()=>setTool(t)}>{t_(t)}</button>)}
+ const group=(title,body,open)=><details className="group" open={open}><summary>{title}</summary>{body}</details>
+ const tabs=['Design','Edit','Tools',...(staff?['Quote']:[])]
+ return <div className="studio">
+  <header className="top"><h1>3D Home Studio</h1>
    <button onClick={s.undo}>{t_('Undo')}</button><button onClick={s.redo}>{t_('Redo')}</button>
-   <button disabled={!item} onClick={()=>s.place({...item,rot:(item.rot+90)%360})}>{t_('Rotate')}</button>
-   <button disabled={!selected} onClick={s.remove}>{t_('Delete')}</button>
-   <button onClick={()=>file('home.json',JSON.stringify(home))}>{t_('Save project')}</button>
-   <label>{t_('Open project')}<input type="file" accept=".json" onChange={load}/></label>
-   <button onClick={()=>save('home.png',document.querySelector('canvas').toDataURL())}>{t_('Save picture')}</button></header>
-  <Wizard/>
-  <nav>{Object.entries(CATALOG).filter(([,c])=>c.name.toLowerCase().includes(v.find.toLowerCase())).map(([k,c])=><button key={k} draggable onDragStart={e=>e.dataTransfer.setData('type',k)}
+   <details className="menu"><summary>File</summary><div>
+    <button onClick={()=>file('home.json',JSON.stringify(home))}>{t_('Save project')}</button>
+    <label>{t_('Open project')}<input type="file" accept=".json" onChange={load}/></label>
+    <button onClick={()=>(p=>save(p.download,p.href))(picture(document.querySelector('canvas'),'home'))}>{t_('Save picture')}</button></div></details></header>
+  <div className="work">
+   <div className={`left${max?' max':''}`}>
+    <div className="bar">{tab==='Edit'&&['select','wall','door','window','room'].map(t=><button key={t} aria-pressed={tool===t} onClick={()=>setTool(t)}>{t_(t)}</button>)}
+     {item&&<button disabled={!item} onClick={()=>s.place({...item,rot:(item.rot+90)%360})}>{t_('Rotate')}</button>}
+     {selected&&<button disabled={!selected} onClick={s.remove}>{t_('Delete')}</button>}
+     <span className="seg">{[['split','Both'],['plan','Plan'],['3d','3D']].map(([k,l])=><button key={k} aria-pressed={show===k} onClick={()=>setShow(k)}>{l}</button>)}<button aria-pressed={max} onClick={()=>setMax(!max)}>{max?'Exit full view':'Maximize'}</button></span></div>
+    <main className={`stage v-${show} ${v.dims?'':'nodims'} ${v.labels?'':'nolabels'}`}><Plan tool={tool} zoom={v.zoom} feet={v.feet}/><Scene sun={sun} cutaway={cutaway} walk={walk} before={before}/></main>
+    <div className="bar"><label>Floor <select value={s.level} onChange={e=>useHome.setState({level:+e.target.value,selected:null})}><option value="0">Ground</option><option value="1">First</option></select></label>
+     <label><input type="checkbox" checked={!!home.roof} onChange={e=>s.edit(h=>({...h,roof:e.target.checked}))}/>Roof and verandah</label>
+     <button onClick={()=>server(true)}>{LOCAL?'Save in browser':'Save to server'}</button><button onClick={()=>server(false)}>{LOCAL?'Load from browser':'Load from server'}</button><span role="status">{note}</span></div>
+   </div>
+   <aside className="side">
+    <div className="tabs">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setTool('select')}}>{t}</button>)}</div>
+    <div className="pane" hidden={tab!=='Design'}><Wizard/></div>
+    <div className="pane" hidden={tab!=='Edit'}>
+     {group('Furniture and finishes',<><Tools view={view} walk={walk}/>
+     <nav className="catalog">{Object.entries(CATALOG).filter(([,c])=>c.name.toLowerCase().includes(v.find.toLowerCase())).map(([k,c])=><button key={k} draggable onDragStart={e=>e.dataTransfer.setData('type',k)}
     title={inr(rates[k]>0?rates[k]:rateFor(k))} onClick={()=>s.place({id:crypto.randomUUID(),type:k,x:2+home.items.length*2%9,z:7,rot:0})}>{c.name}</button>)}
    {['Electrical','Plumbing','HVAC'].map(l=><label key={l}><input type="checkbox" checked={!s.hidden[l]} onChange={()=>useHome.setState({hidden:{...s.hidden,[l]:!s.hidden[l]}})}/>{l}</label>)}
    {item&&!['Electrical','Plumbing','HVAC'].includes(CATALOG[item.type].layer)&&<label>Material<select value={item.mat||''} onChange={e=>s.place({...item,mat:e.target.value})}><option value="">Original</option>{Object.keys(MATERIALS).map(m=><option key={m}>{m}</option>)}</select></label>}
-   {pick('finish',FINISHES)}{pick('floor',FLOORS)}</nav>
-  <Tools view={view} walk={walk}/>
-  <India view={view}/>
-  <Rooms/>
-  <Backlog/>
-  <PreReno/>
-  <Upgrades/>
-  <main className={`${v.dims?'':'nodims'} ${v.labels?'':'nolabels'}`}><Plan tool={tool} zoom={v.zoom} feet={v.feet}/><Scene sun={sun} cutaway={cutaway} walk={walk} before={before}/></main>
-  <div className="bar"><label>Floor<select value={s.level} onChange={e=>useHome.setState({level:+e.target.value,selected:null})}><option value="0">Ground</option><option value="1">First</option></select></label>
-   <label><input type="checkbox" checked={!!home.roof} onChange={e=>s.edit(h=>({...h,roof:e.target.checked}))}/>Roof and verandah</label>
-   <label><input type="checkbox" checked={walk} onChange={e=>{setWalk(e.target.checked);if(e.target.checked)setCut(false)}}/>Walk (click view, W A S D, Esc)</label>
-   <button onClick={()=>useHome.setState({baseline:home})}>Set as existing house</button>
-   <label><input type="checkbox" disabled={!s.baseline} checked={before} onChange={e=>setBefore(e.target.checked)}/>Show existing in 3D</label>
-   <button onClick={()=>server(true)}>{LOCAL?'Save in browser':'Save to server'}</button><button onClick={()=>server(false)}>{LOCAL?'Load from browser':'Load from server'}</button><span role="status">{note}</span><label>Sun {sun}:00<input type="range" min="6" max="18" value={sun} onChange={e=>setSun(+e.target.value)}/></label>
-   <label><input type="checkbox" checked={cutaway} onChange={e=>setCut(e.target.checked)}/>Cutaway walls</label>
-   <label><input type="checkbox" checked={chair} onChange={e=>setChair(e.target.checked)}/>Wheelchair user</label></div>
-  <section><div><h2>Comfort checks</h2>
+   {pick('finish',FINISHES)}{pick('floor',FLOORS)}</nav></>,true)}
+     {group('View options',<div className="bar">
+      <label><input type="checkbox" checked={walk} onChange={e=>{setWalk(e.target.checked);if(e.target.checked){setCut(false);setShow('3d')}}}/>Walk (click view, W A S D, Esc)</label>
+      <label><input type="checkbox" checked={cutaway} onChange={e=>setCut(e.target.checked)}/>Cutaway walls</label>
+      <label>Sun {sun}:00<input type="range" min="6" max="18" value={sun} onChange={e=>setSun(+e.target.value)}/></label>
+      <button onClick={()=>useHome.setState({baseline:home})}>Set as existing house</button>
+      <label><input type="checkbox" disabled={!s.baseline} checked={before} onChange={e=>setBefore(e.target.checked)}/>Show existing in 3D</label>
+      <label><input type="checkbox" checked={chair} onChange={e=>setChair(e.target.checked)}/>Wheelchair user</label></div>)}
+     {group(`Comfort checks (${issues.length})`,<section><div><h2>Comfort checks</h2>
     <p>Indicative only. Accessibility and structural changes need professional review.</p>
-    {issues.length?issues.map((x,n)=><button className={x.level} key={n} onClick={()=>s.select(x.id)}>{x.level}: {x.text}</button>):<p>No problems found by these checks.</p>}</div>
-   {staff&&<div><h2>Materials and cost</h2>
+    {issues.length?issues.map((x,n)=><button className={x.level} key={n} onClick={()=>s.select(x.id)}>{x.level}: {x.text}</button>):<p>No problems found by these checks.</p>}</div></section>)}
+    </div>
+    <div className="pane" hidden={tab!=='Tools'}>
+     {group('All design options',<Wizard steps={STEPS} review={false}/>)}
+     {group('Rooms and layout',<Rooms/>)}
+     {group('Vastu, export and share',<India view={view}/>)}
+     {group('More design options',<Backlog/>)}
+     {group('Inspection, upgrades and AR',<div className="bar"><PreReno/><Upgrades/></div>)}
+    </div>
+    {staff&&<div className="pane" hidden={tab!=='Quote'}>
+     {group('Materials and cost',<section>{staff&&<div><h2>Materials and cost</h2>
     <button onClick={()=>setRates({})}>Reset to price book</button>
     <button onClick={()=>file('bom.csv',toCSV(rows))}>Export CSV</button>
     <table><tbody>{rows.map(r=><tr key={r.key}><td>{r.name}</td><td>{r.qty} {r.unit}</td>
      <td><input aria-label={`Rate for ${r.name}`} type="number" placeholder={r.rate} value={rates[r.key]??''} onChange={e=>setRates({...rates,[r.key]:e.target.value})}/></td>
      <td>{inr(r.amount)}</td></tr>)}</tbody></table>
-    <strong>Items {inr(price.subtotal)} + fees and GST = total {inr(price.total)}</strong></div>}</section>
-  {staff&&<Business rows={rows} grand={price.total}/>}
-  {staff&&<Office/>}
- </>
+    <strong>Items {inr(price.subtotal)} + fees and GST = total {inr(price.total)}</strong></div>}</section>,true)}
+     {group('Business',<Business rows={rows} grand={price.total}/>)}
+     {group('Office',<Office/>)}
+    </div>}
+   </aside>
+  </div>
+ </div>
 }
 createRoot(document.getElementById('root')).render(location.hash.startsWith('#view=')?<Viewer/>:<Gate><App/></Gate>)
 // IN-196: installable and usable offline once loaded.

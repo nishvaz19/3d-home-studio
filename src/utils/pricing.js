@@ -1,5 +1,6 @@
 // The ONE price source. The wizard, the 3D price bar, the bill and every document call priceHome().
 // The rates are placeholders, not market quotations. Staff can override any rate in the materials table.
+import {CRIBS} from '../catalog/cribs.js'
 import {CATALOG} from '../catalog/items.js'
 import {PR,relevant} from '../catalog/prereno.js'
 import {SPECS,doubleArea} from './upgrades.js'
@@ -14,10 +15,13 @@ const BASE={masonry:1500,roof:1800,skirting:180,door_hardware:2500,window_grill:
  bed:35000,sofa:40000,table:25000,wardrobe:45000,counter:30000,fridge:32000,wc:9000,basin:6000,desk:14000,
  king_storage_bed:55000,six_seater_dining:42000,eight_seater_dining:60000,twelve_seater_dining:95000,l_sectional_sofa:75000,loft_wardrobe:68000,
  wall_mandir:9000,teak_mandir:38000,marble_mandir:65000,gopuram_mandir:58000,jaali_mandir:30000,mandir:28000,
+ auto_cupboard:65000,hotcold_sink:22000,built_oven:38000,purifier:16000,iot_fridge:145000,smart_tv:95000,pool_table:60000,cassette_ac:85000,
  jhula_swing:32000,diwan:22000,pergola:45000,gazebo:90000,overhead_tank:18000,washer_dryer_stack:68000,washing_machine:28000,
  glass_slider:42000,mezzanine:85000,skylight:24000,powder_room:65000,stilt_bay:55000,french_window:26000,safety_door:30000,smart_lock:14000}
 const AREA={'floor-kota':900,'floor-wood':2600,'floor-tile':950,'floor-terrazzo':1800,'floor-chettinad':1700,'floor-athangudi_tile':1900,'floor-makrana_white':3200,'floor-jaisalmer':1300,'floor-anti_skid_tile':1000,'floor-teak_plank':4200}
+for(const c of CRIBS)BASE[c[0]]=c[3]
 export function rateFor(key){
+ if(key==='false_ceiling')return 1200
  if(SPECS[key])return SPECS[key].rate
  if(key==='double_height')return BASE.masonry
  if(PR[key])return PR[key].rate
@@ -42,6 +46,7 @@ export function priceHome(home){
  const pre=home.prereno
  if(pre)for(const x of relevant(pre.has||{}))if(pre.checks?.[x.code]?.s==='fix')add(x.code,`Repair: ${x.title}`,x.unit,pre.checks[x.code].q)
  for(const [k,x] of Object.entries(SPECS))add(k,x.name,x.unit,+home.specs?.[k]||0)
+ if(home.falseCeiling)add('false_ceiling','Gypsum false ceiling','m²',floors[0])
  add('double_height','Double-height wall masonry','m²',doubleArea(home))
  const lines=rows.map(r=>{const rate=own[r.key]>0?+own[r.key]:rateFor(r.key);return {...r,rate,amount:Math.round(r.qty*rate)}})
  const subtotal=lines.reduce((n,r)=>n+r.amount,0), pct=p=>v=>Math.round(v*p/100)

@@ -1,3 +1,4 @@
+import {mansion} from './mansion.js'
 // Storyboard wizard: each option is a pure change to the design, so its price delta is exact.
 import {PRESETS,kitchen} from './presets.js'
 import {preset} from './rooms.js'
@@ -34,3 +35,13 @@ export const STEPS=[
  {title:'Pooja space',options:[['None',h=>put(h,'pooja',[],POOJA)],...[['Wall shelf','wall_mandir'],['Cabinet','teak_mandir'],['Marble niche','marble_mandir'],['Full mandir','gopuram_mandir']].map(([l,t])=>[l,h=>put(h,'pooja',[[t]],POOJA)])]},
  {title:'Add-on packs',multi:true,options:Object.entries(PACKS).map(([name,list])=>[name,h=>put(h,name,list),h=>put(h,name,[])])}
 ]
+
+// The simple wizard: 3 categories with 3 choices each. Everything finer stays in STEPS.
+const style=(finish,floor)=>h=>({...h,finish,floor})
+export const QUICK=[
+ {title:'Home size',hint:'Picking a size starts a fresh design.',options:[1,2,3].map(b=>[`${b} BHK`,house(()=>preset(b))])},
+ {title:'Colour and floor',options:[['Warm: terracotta, Athangudi',style('terracotta','athangudi_tile')],['Classic: lime white, Kota',style('lime','kota')],['Elegant: ivory, marble',style('ivory','makrana_white')]]},
+ {title:'Kitchen',options:[['Straight','straight'],['L shape','l'],['U shape','u']].map(([l,k])=>[l,kitchenOf(k)])}
+]
+
+QUICK[0].options.push(['Mansion',house(mansion)])

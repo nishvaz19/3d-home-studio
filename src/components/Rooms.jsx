@@ -1,3 +1,4 @@
+import {picture} from '../utils/image.js'
 import {useState} from 'react'
 import {useHome} from '../store/useHome.js'
 import {CATALOG} from '../catalog/items.js'
@@ -15,7 +16,7 @@ export default function Rooms(){
  const centre=()=>{const f=roomAt(h.walls,item.x,item.z);if(f)patch({x:+f.x.toFixed(2),z:+f.z.toFixed(2)})}
  const picture=()=>{const src=document.querySelector('canvas'),c=document.createElement('canvas');c.width=src.width;c.height=src.height
   const g=c.getContext('2d');g.drawImage(src,0,0);g.font=`${c.width/30}px sans-serif`;g.fillStyle='#fff';g.strokeStyle='#000';g.strokeText('3D Home Studio',20,c.height-24);g.fillText('3D Home Studio',20,c.height-24)
-  Object.assign(document.createElement('a'),{download:'home-watermarked.png',href:c.toDataURL()}).click()}
+  Object.assign(document.createElement('a'),picture(c,'home-watermarked')).click()}
  const page=size=>{document.getElementById('page')?.remove();document.head.insertAdjacentHTML('beforeend',`<style id="page">@page{size:${size} landscape}</style>`);print()}
  const sum=f=>home.items.filter(f).reduce((n,i)=>{const c=CATALOG[i.type];return n+c.w*c.d*c.h},0)
  const input=(k,label)=><label>{label} <input type="number" min="0" style={{width:80}} value={r[k]} onChange={e=>setR({...r,[k]:e.target.value})}/></label>
