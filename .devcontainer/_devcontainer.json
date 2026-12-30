@@ -1,0 +1,5 @@
+{"name":"3D Home Studio","build":{"dockerfile":"Dockerfile"},"forwardPorts":[5173,8080],"features":{"ghcr.io/devcontainers/features/docker-in-docker:2":{}},
+"portsAttributes":{"5173":{"label":"Home Studio","onAutoForward":"openBrowser"}},
+"postCreateCommand":"npm install",
+"postStartCommand":"docker compose up -d --build",
+"postAttachCommand":"npm run dev"}

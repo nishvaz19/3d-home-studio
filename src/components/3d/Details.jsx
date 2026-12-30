@@ -1,0 +1,115 @@
+// Door designs, thresholds, chhajja, camera buttons, exploded floors and exports.
+import {useEffect,useMemo,useRef} from 'react'
+import {useFrame,useThree} from '@react-three/fiber'
+import * as THREE from 'three'
+import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
+import {len,T} from '../../utils/geometry.js'
+import {useView} from '../../store/useView.js'
+
+const save=(name,href)=>Object.assign(document.createElement('a'),{download:name,href}).click()
+// IN-031 door designs and IN-040 motifs, drawn on a canvas.
+function doorTexture(style,motif){
+ const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d')
+ g.fillStyle=style==='mesh'?'#777f84':'#7a4a28';g.fillRect(0,0,128,256);g.strokeStyle=style==='mesh'?'#c9d0d4':'#3f2413';g.lineWidth=4
+ if(style==='teak'){g.strokeStyle='#4e2a14';for(let x=16;x<128;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,256);g.stroke()}
+  g.fillStyle='#d9b24a';for(let y=20;y<256;y+=54)for(let x=16;x<128;x+=32){g.beginPath();g.arc(x,y,4,0,7);g.fill()}}
+ if(style==='panelled')for(const y of [14,134])for(const x of [14,70])g.strokeRect(x,y,44,108)
+ if(style==='carved')for(let y=8;y<256;y+=30)for(let x=8;x<128;x+=28){g.beginPath();g.arc(x+10,y+10,10,0,7);g.stroke()}
+ if(style==='jaali'||style==='mesh'){g.lineWidth=style==='mesh'?1:5;for(let i=-256;i<256;i+=style==='mesh'?7:24){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke()}}
+ if(motif){g.fillStyle='#e0b54a';g.font='64px serif';g.textAlign='center';g.fillText({om:'ॐ',swastik:'卐',lotus:'✿',sun:'☀'}[motif],64,95)}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t
+}
+function Door({o:door,w,cut}){
+ const o=cut?{...door,height:Math.min(door.height,1.2)}:door // match cutaway walls
+ const L=len(w), map=useMemo(()=>o.style||o.motif?doorTexture(o.style||'panelled',o.motif):null,[o.style,o.motif])
+ const mesh=o.style==='mesh'
+ return <group position={[w.x1+(w.x2-w.x1)*o.t,0,w.z1+(w.z2-w.z1)*o.t]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
+  {/* IN-099 a sliding mesh door slides along the wall; other doors stand ajar */}
+  {map&&(mesh?<mesh position={[o.width*.45,o.height/2,T/2+.04]}><boxGeometry args={[o.width,o.height,.02]}/><meshStandardMaterial map={map} transparent opacity={.6}/></mesh>
+   :<group position={[-o.width/2,0,0]} rotation-y={-1.2}><mesh position={[o.width/2,o.height/2,0]} castShadow><boxGeometry args={[o.width,o.height,.05]}/><meshStandardMaterial map={map}/></mesh></group>)}
+  {o.brass&&<mesh position-y={.012}><boxGeometry args={[Math.min(o.width,L),.015,T+.02]}/><meshStandardMaterial color="#c9a227" metalness={.9} roughness={.3}/></mesh>}
+  {o.step&&<mesh position-y={.05} receiveShadow><boxGeometry args={[o.width+.2,.1,T+.2]}/><meshStandardMaterial color="#8d877c"/></mesh>}
+ </group>
+}
+// IN-145: sunshade on the outer face of each window.
+function Chhajja({o,w,b}){
+ const x=w.x1+(w.x2-w.x1)*o.t, z=w.z1+(w.z2-w.z1)*o.t, flat=w.z1===w.z2, out=(flat?z-(b.z1+b.z2)/2:x-(b.x1+b.x2)/2)<0?-1:1
+ return <mesh position={[x+(flat?0:out*.35),o.sill+o.height+.12,z+(flat?out*.35:0)]} castShadow><boxGeometry args={flat?[o.width+.4,.08,.6]:[.6,.08,o.width+.4]}/><meshStandardMaterial color="#b9b2a6"/></mesh>
+}
+export function Openings({h,b,chhajja,cut}){
+ return h.openings.map(o=>{const w=h.walls.find(w=>w.id===o.wall);if(!w)return null
+  return o.kind==='door'?<Door key={o.id} o={o} w={w} cut={cut}/>:chhajja&&!cut?<Chhajja key={o.id} o={o} w={w} b={b}/>:null})
+}
+// Exploded view, eased the same way the truck studio spreads its modules.
+export function Spread({y,children}){
+ const ref=useRef()
+ useFrame(()=>{const p=ref.current.position;p.y+=(y-p.y)*.12})
+ return <group ref={ref}>{children}</group>
+}
+export function Compass({north=0}){
+ return <group userData={{helper:true}} position={[-2,.01,-2]} rotation-y={north*Math.PI/180}>
+  <mesh rotation-x={-Math.PI/2}><ringGeometry args={[.7,.8,32]}/><meshBasicMaterial color="#f1efe6"/></mesh>
+  <mesh position-z={-.4} rotation-x={-Math.PI/2}><coneGeometry args={[.22,.8,3]}/><meshBasicMaterial color="#c0392b"/></mesh></group>
+}
+// Procedural floor textures: speckle (granite), veins (marble), joints (tile), planks (wood).
+export function floorMap(key,color,w,d){
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d')
+ g.fillStyle=color;g.fillRect(0,0,256,256)
+ let s=7;const r=()=>(s=(s*48271)%2147483647)/2147483647
+ if(/granite|terrazzo/.test(key))for(let i=0;i<2500;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.22)':'rgba(0,0,0,.25)';g.fillRect(r()*256,r()*256,2,2)}
+ else if(/marble|makrana/.test(key)){g.strokeStyle='rgba(90,90,100,.3)';for(let i=0;i<9;i++){let x=r()*256,y=0;g.beginPath();g.moveTo(x,y);while(y<256){x+=r()*40-20;y+=24;g.lineTo(x,y)}g.stroke()}}
+ else{const planks=/wood|plank/.test(key);g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=2;const step=planks?32:128
+  for(let y=0;y<256;y+=step){g.strokeRect(0,y,256,step);if(planks)g.strokeRect(r()*200,y,256,step)}
+  if(!planks)g.strokeRect(128,0,128,256)
+  if(/athangudi|chettinad/.test(key)){g.fillStyle='#efe2c4';for(const [x,y] of [[64,64],[192,64],[64,192],[192,192]]){g.beginPath();g.arc(x,y,26,0,7);g.fill()}}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/1.2,d/1.2);t.colorSpace=THREE.SRGBColorSpace;return t
+}
+export function Floor({name,color,w,d}){
+ const map=useMemo(()=>floorMap(name,color,w,d),[name,color,w,d])
+ useEffect(()=>()=>map.dispose(),[map])
+ return <meshStandardMaterial key={map.uuid} map={map} roughness={/granite|marble/.test(name)?.2:.7}/>
+}
+// IN-146 verandah grills
+export function Grills({b}){
+ const n=Math.floor((b.x2-b.x1)/.18)
+ return <group position={[b.x1,0,b.z2+1.8]}>{Array.from({length:n+1},(_,i)=><mesh key={i} position={[i*(b.x2-b.x1)/n,.5,0]}><boxGeometry args={[.025,1,.025]}/><meshStandardMaterial color="#2b2b2e"/></mesh>)}
+  <mesh position={[(b.x2-b.x1)/2,1,0]}><boxGeometry args={[b.x2-b.x1,.05,.05]}/><meshStandardMaterial color="#2b2b2e"/></mesh></group>
+}
+// IN-110 gas lift shutter swings up while the item is selected
+export function Flap({c,open}){
+ const ref=useRef()
+ useFrame(()=>{ref.current.rotation.x+=((open?-1.9:0)-ref.current.rotation.x)*.12})
+ return <group ref={ref} position={[0,c.y+c.h/2,c.d/2+.02]}><mesh position-y={-c.h/2}><boxGeometry args={[c.w,c.h,.02]}/><meshStandardMaterial color={c.color}/></mesh></group>
+}
+export function Rig(){
+ const cmd=useView(v=>v.cmd), {camera,controls,gl,scene}=useThree()
+ useEffect(()=>{
+  if(!cmd)return
+  if(cmd.type==='glb'){const hidden=[];scene.traverse(o=>{if(o.userData.helper&&o.visible){o.visible=false;hidden.push(o)}});const restore=()=>hidden.forEach(o=>o.visible=true)
+   new GLTFExporter().parse(scene,out=>{restore();save('home.glb',URL.createObjectURL(new Blob([out])))},e=>{restore();alert('Export failed: '+e.message)},{binary:true,onlyVisible:true});return}
+  if(cmd.type==='panorama')return void panorama(gl,scene) // IN-183
+  if(!controls)return
+  const t=controls.target, off=camera.position.clone().sub(t)
+  if(cmd.type==='in'||cmd.type==='out')off.setLength(THREE.MathUtils.clamp(off.length()*(cmd.type==='in'?.8:1.25),3,60))
+  if(cmd.type==='left'||cmd.type==='right')off.applyAxisAngle(new THREE.Vector3(0,1,0),cmd.type==='left'?-Math.PI/8:Math.PI/8)
+  if(cmd.type==='top')off.set(0,off.length(),.01)
+  if(cmd.type==='reset'){t.set(6,2,4.5);off.set(14,11,17.5)}
+  camera.position.copy(t).add(off);controls.update()
+ },[cmd])
+ return null
+}
+// Cube render from eye height, unwrapped to a 2:1 equirectangular PNG.
+function panorama(gl,scene){
+ const W=2048,H=1024, cube=new THREE.WebGLCubeRenderTarget(1024), eye=new THREE.CubeCamera(.1,200,cube), out=new THREE.WebGLRenderTarget(W,H)
+ eye.position.set(6,1.6,4.5);eye.update(gl,scene)
+ const mat=new THREE.ShaderMaterial({uniforms:{env:{value:cube.texture}},
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:'uniform samplerCube env;varying vec2 v;void main(){float a=(v.x-.5)*6.2831853,b=(v.y-.5)*3.1415927;gl_FragColor=textureCube(env,vec3(sin(a)*cos(b),sin(b),-cos(a)*cos(b)));\n#include <colorspace_fragment>\n}'})
+ const flat=new THREE.Scene();flat.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat))
+ gl.setRenderTarget(out);gl.render(flat,new THREE.OrthographicCamera(-1,1,1,-1,0,1))
+ const px=new Uint8Array(W*H*4);gl.readRenderTargetPixels(out,0,0,W,H,px);gl.setRenderTarget(null)
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'), img=g.createImageData(W,H)
+ for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4)
+ g.putImageData(img,0,0);save('panorama.png',c.toDataURL())
+ cube.dispose();out.dispose();mat.dispose()
+}

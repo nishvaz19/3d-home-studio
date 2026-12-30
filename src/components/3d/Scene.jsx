@@ -1,0 +1,95 @@
+import {useState,useEffect,useMemo,useRef,Suspense} from 'react'
+import {Openings,Spread,Rig,Compass,Floor,Grills,Flap} from './Details.jsx'
+import {useView} from '../../store/useView.js'
+import {sunPosition} from '../../utils/sun.js'
+import {Canvas,useFrame,useThree} from '@react-three/fiber'
+import {OrbitControls,PointerLockControls,useGLTF} from '@react-three/drei'
+import {Geometry,Base,Subtraction} from '@react-three/csg'
+import * as THREE from 'three'
+import {useHome} from '../../store/useHome.js'
+import {len,T,H,onLevel,bounds,blocked} from '../../utils/geometry.js'
+import {CATALOG,FINISHES,FLOORS,MATERIALS} from '../../catalog/items.js'
+// NX-181 lighting scenes: [sky, light colour, ambient, sun]
+const MOODS={'Morning sun':['#ffe9c9','#fff1d0',.9,2.4],'Warm evening':['#e8a06a','#ffb870',.7,1.2],'Diwali festival':['#241a3a','#ffb060',.35,.3],'Night mood':['#10162a','#8aa0ff',.25,.25]}
+function tiles(){
+ const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')
+ g.fillStyle='#a94f32';g.fillRect(0,0,64,64);g.fillStyle='#7c3522';for(let x=0;x<64;x+=16)g.fillRect(x,0,3,64);g.fillRect(0,58,64,6)
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t
+}
+// hip roof with 0.6 m eaves; UVs in metres so tiles keep their size
+function Roof({b,y,map}){
+ const geo=useMemo(()=>{
+  const x1=b.x1-.6,x2=b.x2+.6,z1=b.z1-.6,z2=b.z2+.6,run=Math.min(x2-x1,z2-z1)/2,r=run*.55,cx=(x1+x2)/2,cz=(z1+z2)/2
+  const hx=Math.max(0,(x2-x1)/2-run),hz=Math.max(0,(z2-z1)/2-run),A=[x1,0,z1],B=[x2,0,z1],C=[x2,0,z2],D=[x1,0,z2],P=[cx-hx,r,cz-hz],Q=[cx+hx,r,cz+hz]
+  const wide=x2-x1>=z2-z1
+  const tri=wide?[D,C,Q,D,Q,P,B,A,P,B,P,Q,A,D,P,C,B,Q]:[D,C,Q,B,A,P,A,D,Q,A,Q,P,C,B,P,C,P,Q]
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tri.flat(),3))
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(tri.flatMap(p=>[p[0]+p[2],p[1]*2+p[2]-p[0]]),2));g.computeVertexNormals();return g
+ },[b.x1,b.x2,b.z1,b.z2])
+ return <mesh geometry={geo} position-y={y} castShadow><meshStandardMaterial map={map} side={THREE.DoubleSide}/></mesh>
+}
+// An open courtyard is left uncovered: roof the four wings around it instead of the whole plan.
+const roofParts=(b,c)=>c?[{x1:b.x1,x2:b.x2,z1:b.z1,z2:c.z1},{x1:b.x1,x2:b.x2,z1:c.z2,z2:b.z2},{x1:b.x1,x2:c.x1,z1:c.z1,z2:c.z2},{x1:c.x2,x2:b.x2,z1:c.z1,z2:c.z2}]:[b]
+function Verandah({b,map}){
+ const w=b.x2-b.x1,n=Math.ceil(w/3)
+ return <group><mesh position={[b.x1+w/2,2.65,b.z2+1]} rotation-x={.25} castShadow><boxGeometry args={[w+.6,.08,2.2]}/><meshStandardMaterial map={map}/></mesh>
+  {Array.from({length:n+1},(_,i)=><mesh key={i} position={[b.x1+i*w/n,1.2,b.z2+1.8]} castShadow><cylinderGeometry args={[.08,.1,2.4]}/><meshStandardMaterial color="#5c3a26"/></mesh>)}</group>
+}
+function Model({type,mat}){const {scene}=useGLTF(`/models/${type}.glb`,'/draco/');const copy=useMemo(()=>{const c=scene.clone();c.traverse(o=>{o.castShadow=true;if(o.isMesh&&MATERIALS[mat]){o.material=o.material.clone();const {color,...look}=MATERIALS[mat];Object.assign(o.material,look);if(color)o.material.color.set(color)}});return c},[scene,mat]);return <primitive object={copy}/>}
+function Walk({home}){
+ const keys=useRef({}),camera=useThree(s=>s.camera)
+ useEffect(()=>{camera.position.set(8,1.6,8);camera.lookAt(8,1.6,0)
+  const k=e=>keys.current[e.code]=e.type==='keydown';addEventListener('keydown',k);addEventListener('keyup',k)
+  return()=>{removeEventListener('keydown',k);removeEventListener('keyup',k)}},[camera])
+ useFrame((_,dt)=>{const k=keys.current,f=!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown),r=!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft)
+  if(!f&&!r)return
+  const d=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),s=2.5*Math.min(dt,.05)
+  const x=camera.position.x+(d.x*f-d.z*r)*s,z=camera.position.z+(d.z*f+d.x*r)*s
+  if(!blocked(onLevel(home,0),x,z))camera.position.set(x,1.6,z)})
+ return <PointerLockControls/>
+}
+export default function Scene({sun,cutaway,walk,before}){
+ const s=useHome(),home=before&&s.baseline||s.home,{level,selected,select,place}=s,[three,setThree]=useState(),[drag,setDrag]=useState(null)
+ const v3=useView(), box=useRef(), [shown,setShown]=useState(true)
+ // Truck studio technique: hidden or scrolled-away views stop rendering.
+ useEffect(()=>{let seen=true;const sync=()=>setShown(seen&&!document.hidden),io=new IntersectionObserver(([e])=>{seen=e.isIntersecting;sync()})
+  io.observe(box.current);document.addEventListener('visibilitychange',sync);return()=>{io.disconnect();document.removeEventListener('visibilitychange',sync)}},[])
+ const sunAt=v3.city?sunPosition(v3.city,v3.month,sun,home.north||0):null
+ const mood=MOODS[v3.scene], map=useMemo(tiles,[]),a=(sun-6)/12*Math.PI,ground=new THREE.Plane(new THREE.Vector3(0,1,0),-level*H)
+ const top=Math.max(0,...home.walls.map(w=>w.level||0)),open=cutaway&&!walk
+ const drop=e=>{e.preventDefault();const type=e.dataTransfer.getData('type');if(!CATALOG[type])return
+  const r=three.gl.domElement.getBoundingClientRect(),p=new THREE.Vector3()
+  three.raycaster.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),three.camera)
+  if(three.raycaster.ray.intersectPlane(ground,p))place({id:crypto.randomUUID(),type,x:p.x,z:p.z,rot:0})}
+ const move=e=>{const p=new THREE.Vector3();if(drag&&e.ray.intersectPlane(ground,p))setDrag({...drag,x:p.x,z:p.z,moved:true})}
+ const up=()=>{if(drag?.moved){const {moved,...i}=drag;place(i)}setDrag(null)}
+ return <div ref={box} className="view" onDragOver={e=>e.preventDefault()} onDrop={drop} onPointerUp={up}>
+  <Canvas key={(walk?'walk':'orbit')+v3.low} shadows={!v3.low} dpr={v3.low?1:[1,1.5]} frameloop={shown?'always':'never'} camera={{position:[20,13,22],fov:walk?70:45}} gl={{preserveDrawingBuffer:true,antialias:!v3.low}} onCreated={t=>{if(import.meta.env.DEV)window.__t=t;setThree(t)}}>
+   <color attach="background" key={v3.scene} args={[mood?.[0]||(sun<7||sun>17?'#8a86a8':'#dbe7ea')]}/>
+   <hemisphereLight key={'h'+v3.scene} args={[mood?.[1]||'#fff','#5f8f3a',mood?.[2]??.9]}/>
+   <directionalLight castShadow position={sunAt||[6+Math.cos(a)*15,Math.sin(a)*15+1,12]} intensity={mood?.[3]??2} color={mood?.[1]||'#fff'} shadow-mapSize={[2048,2048]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15}/>
+   <mesh userData={{helper:true}} receiveShadow rotation-x={-Math.PI/2} position={[6,-.06,4.5]} onPointerMove={move}><planeGeometry args={[60,60]}/><meshStandardMaterial color="#5f8f3a"/></mesh>
+   {Array.from({length:top+1},(_,n)=>n).filter(n=>!open||n<=level).map(n=>{const h=onLevel(home,n),b=bounds(h.walls);if(!b)return null
+    return <Spread key={n} y={n*H+(v3.explode&&!walk?n*2.5:0)}>
+     <mesh receiveShadow rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,0,(b.z1+b.z2)/2]} onPointerMove={move}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><Floor name={home.floor} color={FLOORS[home.floor]||'#c9c0b4'} w={b.x2-b.x1} d={b.z2-b.z1}/></mesh>
+     {h.walls.map(w=>{const L=len(w),wh=open&&n===level?1.2:w.double&&!n?H*2:H,cuts=h.openings.filter(o=>o.wall===w.id)
+      return <mesh key={w.id+wh+T+cuts.map(o=>[o.id,o.width,o.height,o.sill])} castShadow receiveShadow position={[(w.x1+w.x2)/2,wh/2,(w.z1+w.z2)/2]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
+       <Geometry><Base><boxGeometry args={[L+T,wh,T]}/></Base>
+        {cuts.map(o=><Subtraction key={o.id} position={[(o.t-.5)*L,o.sill+o.height/2-wh/2,0]}><boxGeometry args={[o.width,o.height,T*2]}/></Subtraction>)}
+       </Geometry><meshStandardMaterial color={FINISHES[home.finish]}/></mesh>})}
+     <Openings h={h} b={b} chhajja={home.chhajja} cut={open&&n===level}/>
+     {h.items.filter(i=>!s.hidden[CATALOG[i.type].layer]).map(i=>{const v=drag?.id===i.id?drag:i,c=CATALOG[i.type]
+      return <group key={i.id} position={[v.x,v.lift||0,v.z]} rotation-y={v.rot*Math.PI/180} onPointerDown={e=>{if(walk||before)return;e.stopPropagation();select(i.id);setDrag(i)}}>
+       <Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Model type={i.type} mat={i.mat}/></Suspense>{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
+       {selected===i.id&&v3.guides&&!c.layer&&<mesh userData={{helper:true}} position={[0,.015,c.d/2+Math.max(.6,c.clear)/2]} rotation-x={-Math.PI/2}><planeGeometry args={[c.w,Math.max(.6,c.clear)]}/><meshBasicMaterial color="#2f9d55" transparent opacity={.35}/></mesh>}
+       {selected===i.id&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#d9a441"/></mesh>}</group>})}
+     {!open&&n===0&&home.roof&&<Verandah b={b} map={map}/>}
+     {!open&&n===0&&home.roof&&v3.grills&&<Grills b={b}/>}
+     {!open&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}>{roofParts(b,home.court).map((r,k)=><Roof key={k} b={r} y={H} map={map}/>)}</Spread>}
+    </Spread>})}
+   {v3.scene==='Diwali festival'&&[[1,1],[11,1],[1,8],[11,8],[6,10]].map(([x,z])=><pointLight key={x+'-'+z} position={[x,1.4,z]} color="#ffb020" intensity={6} distance={6}/>)}
+   <Compass north={home.north}/>
+   <Rig/>
+   {walk?<Walk home={home}/>:<OrbitControls makeDefault enabled={!drag} target={[6,2,4.5]} maxPolarAngle={1.5}/>}
+  </Canvas></div>
+}

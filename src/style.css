@@ -1,0 +1,32 @@
+body{margin:0;font:14px system-ui,sans-serif;background:#eef1ec;color:#25302a}
+header,nav,.bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;align-items:center}
+header{background:#8b4a32;color:#fff}h1{font:600 22px Georgia,serif;margin:0 auto 0 0}h2{font:600 18px Georgia,serif}
+button,select{font:inherit;padding:6px 10px;border:1px solid #9aa89b;background:#fff;color:#25302a;text-transform:capitalize}
+button[aria-pressed=true]{background:#d9a441}
+main,section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px;padding:0 12px}
+svg,.view{width:100%;height:55vh;background:#fff;touch-action:none}svg text{font-size:.2px;pointer-events:none}
+.BLOCKED,.WARNING{display:block;width:100%;text-align:left;border-left:5px solid #b3261e;text-transform:none;margin-bottom:4px}.WARNING{border-left-color:#d9a441}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #c5cec3;padding:4px}td input{width:80px}
+.nodims svg line+text,.nolabels svg rect+text{display:none}
+body.dark{background:#1d2420;color:#e6ebe5}body.dark header{background:#5c3222}
+@media print{header,nav,.bar,button{display:none}}
+
+/* IN-192 touch screens: larger targets, swipeable catalogue */
+@media (pointer:coarse){button,select,input:not([type=checkbox]){min-height:44px}input[type=checkbox]{width:22px;height:22px}}
+@media (max-width:700px){nav{display:flex;flex-wrap:nowrap;overflow-x:auto}nav>*{flex:0 0 auto}main{display:block}}
+
+.pricebar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;background:#25302a;color:#fff}.pricebar strong{font-size:20px}
+.story{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:8px 12px;padding:0}.story [aria-current]{background:#d9a441}
+.choices{padding:0 12px 12px}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:10px}
+.card{display:flex;flex-direction:column;gap:6px;min-height:76px;text-align:left;text-transform:none}.card[aria-pressed=true]{outline:3px solid #8b4a32}
+.gantt td,.gantt th{border:1px solid #c5cec3;font-size:11px;padding:2px;text-align:center}.gantt td:first-child{text-align:left}.gantt td.on{background:#5f8f3a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sign canvas,.sign img{display:block;width:300px;max-width:100%;height:90px;border:1px dashed #8b4a32;background:#fff;touch-action:none}
+.doc{position:fixed;inset:0;z-index:50;overflow:auto;background:#fff;color:#111;padding:24px max(16px,calc(50% - 400px))}.letter{white-space:pre-wrap}.unsigned{color:#b3261e}
+.signs{display:flex;gap:40px;flex-wrap:wrap;margin-top:24px;break-inside:avoid}.signs img{width:220px;height:66px}.signs .line{width:220px;height:66px;border-bottom:1px solid #111}
+@media print{body.doc-open #root{display:none}.doc{position:static;padding:0}.doc-actions{display:none}tr{break-inside:avoid}}
+body.blueprint svg{background:#fff}body.blueprint svg rect{fill:none!important;stroke:#000!important;stroke-width:.03}body.blueprint svg line{stroke:#000!important}body.blueprint svg text{fill:#000}
+.opening-size{display:none}body.blueprint .opening-size{display:inline}
+@media print{body.blueprint:not(.doc-open) #root>:not(main),body.blueprint:not(.doc-open) main .view{display:none}body.blueprint:not(.doc-open) main svg{height:90vh}}
+.prereno{position:fixed;inset:5vh 5vw;z-index:50;overflow:auto;padding:16px;background:Canvas;color:CanvasText;border:1px solid;border-radius:8px}
+.prereno div[data-code]{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0;border-bottom:1px solid #8884}
+.prereno div[data-code] span{flex:1 1 260px}.prereno input[type=number]{width:80px}

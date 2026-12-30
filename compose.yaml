@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: home_studio, POSTGRES_USER: studio, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?run ./run.sh}"}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "studio", "-d", "home_studio"], interval: 5s, retries: 10}
+  api:
+    build: {context: ., target: api}
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_URL: "postgres://studio:${POSTGRES_PASSWORD}@db:5432/home_studio"
+      ADMIN_CODE: "${ADMIN_CODE:-}"
+      DEMO_CODE: "${DEMO_CODE:-}"
+      DESIGNER_CODE: "${DESIGNER_CODE:-}"
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+  web:
+    build: {context: ., target: web}
+    ports: ["0.0.0.0:8080:80"]
+    depends_on: [api]
+volumes: {pgdata: {}}
