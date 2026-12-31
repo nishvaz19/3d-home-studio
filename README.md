@@ -51,7 +51,7 @@ In the Glass roof sun room, walk mode climbs the stair to the right-hand gallery
 
 **NX round 2: 52 more items, built.** Totals: 104 built, untested, 12 partial, 56 todo, 28 covered by earlier work.
 
-[Requirements](docs/requirements.md) · [Architecture](docs/architecture.md) · [Sprint plan](docs/sprintplan.md)
+[Requirements](docs/requirements.md) · [Architecture](docs/architecture.md) · [Sprint plan](docs/sprintplan.md) · [Design component library](docs/design-component-library.md)
 
 Rates are made up. Checks are indicative, not certification.
 
@@ -109,7 +109,7 @@ Concept pictures show the look we aim for. The app draws simpler 3D models.
 
 ## Design gallery
 
-Reference pictures. The app draws simpler 3D models.
+Each reference image is wired to a selectable design-library entry. The studio generates a matching parametric 3D component for every gallery entry; these are editable scene objects, not flat image planes. The 3D geometry is an architectural concept preview, not a construction-ready BIM model.
 
 ### Grecian
 

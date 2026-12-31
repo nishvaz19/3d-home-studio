@@ -3,8 +3,37 @@ import {useState,useRef} from 'react'
 import {useHome} from '../../store/useHome.js'
 import {litBy} from '../../utils/pick.js'
 import {bounds,footprint,openingPoint,snap,len,T,onLevel} from '../../utils/geometry.js'
-import {CATALOG} from '../../catalog/items.js'
-export default function Plan({tool,zoom=1,feet}){
+import {CATALOG,FLOORS} from '../../catalog/items.js'
+
+// Trace the largest closed wall loop so the 2D finish follows the actual
+// architectural footprint rather than painting a rectangular bounding box.
+function exteriorLoop(walls){
+ const key=(x,z)=>`${x.toFixed(3)},${z.toFixed(3)}`, points=new Map(), adj=new Map(), edges=[]
+ for(const w of walls){const a=key(w.x1,w.z1),b=key(w.x2,w.z2);if(a===b)continue
+  points.set(a,{x:w.x1,z:w.z1});points.set(b,{x:w.x2,z:w.z2});edges.push([a,b])}
+ for(const k of points.keys())adj.set(k,[])
+ for(const [a,b] of edges){adj.get(a).push(b);adj.get(b).push(a)}
+ for(const [k,ns] of adj)ns.sort((a,b)=>Math.atan2(points.get(a).z-points.get(k).z,points.get(a).x-points.get(k).x)-Math.atan2(points.get(b).z-points.get(k).z,points.get(b).x-points.get(k).x))
+ const visited=new Set();let best=null,bestArea=0
+ for(const [a,ns] of adj)for(const b of ns){const first=`${a}>${b}`;if(visited.has(first))continue
+  const face=[],startA=a,startB=b;let u=a,v=b,guard=0
+  while(guard++<edges.length*2+2){const directed=`${u}>${v}`;if(visited.has(directed))break;visited.add(directed);face.push(points.get(u))
+   const around=adj.get(v)||[],back=around.indexOf(u);if(back<0||!around.length)break
+   const next=around[(back-1+around.length)%around.length];u=v;v=next
+   if(u===startA&&v===startB)break
+  }
+  if(face.length>=3&&u===startA&&v===startB){let area=0
+   for(let i=0;i<face.length;i++){const p=face[i],q=face[(i+1)%face.length];area+=p.x*q.z-q.x*p.z}
+   if(Math.abs(area)>bestArea){bestArea=Math.abs(area);best=face}}
+ }
+ return best
+}
+function floorPattern(name,color){
+ const wood=/plank|bamboo|wood|sheesham|teak/i.test(name), stone=/marble|granite|kota|terrazzo/i.test(name)
+ return wood?{width:1.2,height:.3,background:color,lines:<><path d="M0 .02H1.2M0 .28H1.2M.3 .02V.28M.9 .02V.28"/></>}:stone?{width:1.2,height:1.2,background:color,lines:<><path d="M0 0H1.2V1.2H0Z M.6 0V1.2 M0 .6H1.2"/><path d="M.08 .08L.52 .52M.68 .68L1.12 1.12" opacity=".22"/></>}:{width:.6,height:.6,background:color,lines:<><path d="M0 0H.6V.6H0Z M.3 0V.6 M0 .3H.6"/></>}
+}
+
+export default function Plan({tool,zoom=1,feet,floorVisible=true}){
  const {home:all,level,selected,select,edit,place}=useHome(), home=onLevel(all,level)
  const part=useHome(s=>s.part)
  const lit=litBy(home,part), on=id=>selected===id||!!lit&&[...lit.items,...lit.walls,...lit.openings].some(x=>x.id===id)
@@ -36,12 +65,19 @@ export default function Plan({tool,zoom=1,feet}){
  const track=e=>{if(e.pointerType!=='touch')return;const before=touches.current.size===2?spread():0;touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
   if(before){setDrag(null);setPinch(v=>Math.min(4,Math.max(.4,v*spread()/before)))}}
  const lift=e=>touches.current.delete(e.pointerId)
+ const outline=exteriorLoop(home.walls), finish=FLOORS[all.floor]||FLOORS.tile, pattern=floorPattern(all.floor||'tile',finish)
+ const floorPath=outline?.length?`M ${outline.map(p=>`${p.x} ${p.z}`).join(' L ')} Z`:null
  return <svg ref={svg} viewBox={`-1 -1 ${16/z} ${12/z}`} onPointerDownCapture={track} onPointerMoveCapture={track} onPointerUpCapture={lift} onPointerCancel={lift} onPointerDown={down} onDoubleClick={()=>setStart(null)}
   onPointerMove={e=>drag&&setDrag({...drag,...at(e),moved:true})}
   onPointerUp={()=>{if(drag?.moved){const {moved,...i}=drag;place(i)}setDrag(null)}}
   onDragOver={e=>e.preventDefault()} onDrop={e=>{const type=e.dataTransfer.getData('type');if(CATALOG[type])place({id:crypto.randomUUID(),type,rot:0,...at(e)})}}>
-  <defs><pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#c5cec3" strokeWidth=".02"/></pattern></defs>
+  <defs>
+   <pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#c5cec3" strokeWidth=".02"/></pattern>
+   <pattern id="architectural-floor" width={pattern.width} height={pattern.height} patternUnits="userSpaceOnUse"><rect width={pattern.width} height={pattern.height} fill={pattern.background}/><g fill="none" stroke="#574b40" strokeWidth=".018" opacity={/plank|bamboo|wood|sheesham|teak/i.test(all.floor||'')?'.32':'.22'}>{pattern.lines}</g></pattern>
+   {floorPath&&<clipPath id="architectural-footprint"><path d={floorPath}/></clipPath>}
+  </defs>
   <rect x="-1" y="-1" width="16" height="12" fill="url(#g)"/>
+  {floorVisible&&floorPath&&<g clipPath="url(#architectural-footprint)" pointerEvents="none"><path d={floorPath} fill="url(#architectural-floor)" stroke="#75675b" strokeWidth=".035"/></g>}
   {(part?.floor===level||lit?.floor)&&home.walls.length>0&&(b=><rect x={b.x1} y={b.z1} width={b.x2-b.x1} height={b.z2-b.z1} fill="#c62828" opacity=".22"/>)(bounds(home.walls))}
   {home.walls.map(w=><g key={w.id} onPointerDown={e=>onWall(e,w)}>
    <line x1={w.x1} y1={w.z1} x2={w.x2} y2={w.z2} stroke={on(w.id)?'#c62828':'#8b4a32'} strokeWidth={T} strokeLinecap="square"/>

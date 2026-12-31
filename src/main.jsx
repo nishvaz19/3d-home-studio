@@ -32,7 +32,7 @@ const file=(name,text)=>save(name,URL.createObjectURL(new Blob([text])))
 function App(){
  const t_=useT()
  const staff=useSession(x=>x.user?.role!=='customer'), s=useHome(), {home,selected}=s
- const [tool,setTool]=useState('select'),[sun,setSun]=useState(10),[cutaway,setCut]=useState(true),[chair,setChair]=useState(false),view=useState({zoom:1,find:'',dims:true,labels:true}),[walk,setWalk]=useState(false),[before,setBefore]=useState(false),[note,setNote]=useState(''),[tab,setTab]=useState('Design'),[show,setShow]=useState('split'),[max,setMax]=useState(false)
+ const [tool,setTool]=useState('select'),[sun,setSun]=useState(10),[cutaway,setCut]=useState(true),[chair,setChair]=useState(false),view=useState({zoom:1,find:'',dims:true,labels:true}),[walk,setWalk]=useState(false),[before,setBefore]=useState(false),[note,setNote]=useState(''),[tab,setTab]=useState('Design'),[show,setShow]=useState('split'),[max,setMax]=useState(false),[floorVisible,setFloorVisible]=useState(true)
  // A roof or home style is only visible with full walls, so picking one turns the cutaway off.
  const styled=useHome(s=>SIGNATURE.find(x=>(x.roof||x.key==='porte')&&isOn(s.home,x))?.key)
  useEffect(()=>{if(styled)setCut(false)},[styled])
@@ -85,8 +85,8 @@ function App(){
      {item&&<button disabled={!item} onClick={()=>s.place({...item,rot:(item.rot+90)%360})}>{t_('Rotate')}</button>}
      {selected&&<button disabled={!selected} onClick={s.remove}>{t_('Delete')}</button>}
      <span className="seg">{[['split','Both'],['plan','Plan'],['3d','3D']].map(([k,l])=><button key={k} aria-pressed={show===k} onClick={()=>setShow(k)}>{l}</button>)}<button aria-pressed={max} onClick={()=>setMax(!max)}>{max?'Exit full view':'Maximize'}</button></span></div>
-    <main className={`stage v-${show} ${v.dims?'':'nodims'} ${v.labels?'':'nolabels'}`}><Plan tool={tool} zoom={v.zoom} feet={v.feet}/><Scene sun={sun} cutaway={cutaway} walk={walk} before={before}/></main>
-    <div className="bar"><label>Floor <select value={s.level} onChange={e=>useHome.setState({level:+e.target.value,selected:null})}><option value="0">Ground</option><option value="1">First</option></select></label>
+    <main className={`stage v-${show} ${v.dims?'':'nodims'} ${v.labels?'':'nolabels'}`}><Plan tool={tool} zoom={v.zoom} feet={v.feet} floorVisible={floorVisible}/><Scene sun={sun} cutaway={cutaway} walk={walk} before={before}/></main>
+    <div className="bar"><button aria-pressed={floorVisible} onClick={()=>setFloorVisible(x=>!x)}>{floorVisible?'Hide 2D flooring':'Show 2D flooring'}</button><label>Floor <select value={s.level} onChange={e=>useHome.setState({level:+e.target.value,selected:null})}><option value="0">Ground</option><option value="1">First</option></select></label>
      <label><input type="checkbox" checked={!!home.roof} onChange={e=>s.edit(h=>({...h,roof:e.target.checked}))}/>Roof and verandah</label>
      <button onClick={()=>server(true)}>{LOCAL?'Save in browser':'Save to server'}</button><button onClick={()=>server(false)}>{LOCAL?'Load from browser':'Load from server'}</button><span role="status">{note}</span></div>
    </div>

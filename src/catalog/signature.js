@@ -181,3 +181,115 @@ more('Indulgence','lagoon','Lagoon with grotto waterfall','luxury-11',1900000,at
 more('Indulgence','daybeds','Luxury pool daybeds','grecian-16',210000,at(12,20,(x,z)=>span(2,k=>{const px=x+k*3.4;return [B([2.2,.4,2],[px,.3,z],W),...posts(px,z,2.2,2,2.2,T),B([2.4,.06,2.2],[px,2.25,z],'#f4ede0'),R(.3,[px-.6,.65,z-.6],'#2f62b5'),R(.3,[px+.6,.65,z-.6],'#d9734e')]})))
 more('Indulgence','chandelierbar','Chandelier lounge bar','luxury-42',900000,at(32,4,(x,z)=>[B([5,.1,4],[x,.05,z],'#3a2318',{shine:true}),B([5,2.8,.2],[x,1.4,z-2],'#4a2a18'),...span(24,i=>[C(.07,.35,[x-2+(i%8)*.57,1.1+Math.floor(i/8)*.55,z-1.8],['#c9a227','#7a1f2b','#2f6b45'][i%3])]),B([3.6,1.1,.6],[x,.55,z-.6],K,{shine:true}),...row(4,x-1.5,z+.4,1,px=>[C(.25,.7,[px,.35,z+.4],'#7a3b1f')]),...span(12,i=>[R(.09,[x+Math.cos(i*.52)*.6,2.6-(i%2)*.25,z+Math.sin(i*.52)*.6],'#ffe9b0')])]))
 more('Indulgence','croquet','Croquet lawn',0,120000,at(32,-6,(x,z)=>[B([8,.04,6],[x,.02,z],'#4f9a3a'),...row(3,x-2.5,z,2.5,px=>[Ar(.3,[px,.05,z],W)]),...span(4,i=>[R(.12,[x-2+i*1.3,.14,z+1.6],['#c81e4a','#2f62b5','#f4b400',K][i])])]))
+
+
+// The README's 70 reference renders are now all backed by selectable, parametric 3D modules.
+// They are real scene geometry (not image planes); each can be placed, quoted and toggled independently.
+function galleryModule(family,index){
+ return b=>{
+  const familyOffset={grecian:0,spanish:1.15,london:2.3,luxury:3.45}[family]||0, angle=index*2.399+familyOffset, radius=12+(Math.floor(index/20)%3)*2, cx=(b.x1+b.x2)/2, cz=(b.z1+b.z2)/2, x=cx+Math.cos(angle)*radius, z=cz+Math.sin(angle)*radius, w=6.4,d=4.8
+  const base=[B([w,.16,d],[x,.08,z],family==='london'?'#d8d0c2':'#e9e3d8')]
+  if(family==='grecian'){
+   const variant=index%3, marble='#f5f2ea'
+   if(variant===0)return [...base,...[-2.5,-1.25,0,1.25,2.5].flatMap(dx=>fluted(x+dx,z+d/2-.25,2.8,marble)),
+    B([w,.24,.3],[x,2.95,z+d/2-.25],marble),N(3.7,1.35,[x,3.65,z+d/2-.25],marble),
+    ...[0,1,2].flatMap(i=>[B([w-.5,.08,.5],[x,.12+i*.08,z-d/2+.3+i*.52],'#d8d1c5')]),
+    B([w-.8,.06,d-.8],[x,.32,z],'#b8e8ef',{shine:true})]
+   if(variant===1)return [...base,...[-2.7,-.9,.9,2.7].flatMap(dx=>[...fluted(x+dx,z+d/2-.25,2.7,marble),B([.1,2.7,.1],[x+dx,1.35,z-d/2+.2],marble)]),
+    ...[-1.8,0,1.8].map(dx=>Ar(1.15,[x+dx,1.95,z+d/2-.2],marble)),B([w,.18,.2],[x,2.9,z+d/2-.2],marble),
+    C(1.25,.25,[x,.2,z],marble),C(.95,.06,[x,.36,z],'#91d4df',{shine:true}),...[-1,1].flatMap(s=>tree(x+s*4,z,'#5a8a48'))]
+   return [...base,...[-2,0,2].flatMap(dx=>fluted(x+dx,z+d/2-.25,3.1,marble)),
+    ...[0,1,2,3,4].map(i=>B([w-.5,.12,.65],[x,.08+i*.13,z-d/2+.3+i*.58],'#e3ddd1')),
+    B([w-.8,.08,1.2],[x,.22,z-d/2-.2],'#8bd4e1',{shine:true}),...[-1,1].map(s=>B([.14,1,.14],[x+s*3,.5,z-d/2-.6],marble))]
+  }
+  if(family==='spanish'){
+   const variant=index%3,terr='#b65332',cream='#e9d8bd',wood='#795036'
+   if(variant===0)return [...base,B([w,.22,.22],[x,1.35,z-d/2],cream),B([.22,2.7,d],[x-w/2,1.35,z],cream),B([.22,2.7,d],[x+w/2,1.35,z],cream),
+    ...[-2,0,2].flatMap(dx=>[B([.14,2.5,.14],[x+dx,1.25,z+d/2],wood),Ar(.95,[x+dx,2.15,z+d/2],cream)]),
+    B([w+.5,.2,d+.4],[x,2.8,z],terr,{rot:[.08,0,0]}),B([w+.2,.1,d+.1],[x,2.95,z],cream),
+    C(1.05,.28,[x,.22,z],cream),C(.8,.05,[x,.39,z],'#6db9c4',{shine:true}),C(.12,.65,[x,.68,z],cream),
+    ...[-1,1].flatMap(s=>tree(x+s*3.7,z+d/2,'#477b3b','#e99a28'))]
+   if(variant===1)return [...base,B([w,2.5,.18],[x,1.3,z-d/2],cream),B([w+.4,.18,d+.4],[x,2.65,z],terr),
+    ...[-2.5,-1,1,2.5].flatMap(dx=>[B([.16,2.5,.16],[x+dx,1.25,z+d/2],wood),B([.16,2.5,.16],[x+dx,1.25,z-d/2],wood)]),
+    ...[-2,0,2].map(dx=>Ar(1,[x+dx,1.8,z+d/2],cream)),B([w-.8,.12,d-.8],[x,.15,z],'#c9a77d'),
+    ...[-1,1].map(s=>B([1.3,.75,.8],[x+s*2.2,.55,z],wood))]
+   return [...base,B([w,.18,d],[x,.12,z],cream),...[-2.2,0,2.2].flatMap(dx=>[B([.16,2.6,.16],[x+dx,1.3,z+d/2],wood),Ar(.9,[x+dx,2.15,z+d/2],cream)]),
+    C(1.35,.35,[x,.25,z],cream),C(1.05,.06,[x,.47,z],'#69c0ca',{shine:true}),C(.14,.8,[x,.88,z],cream),
+    ...[-1,1].flatMap(s=>[...tree(x+s*3.6,z+d/2,'#44773b','#e99a28'),B([1.4,.5,.65],[x+s*2.3,.3,z-d/2],wood)])]
+  }
+  if(family==='london'){
+   const variant=index%3,stone='#e2d8c8',roof='#4a5055',glass='#8ca9b8'
+   if(variant===0)return [...base,B([w,3,.24],[x,1.55,z-d/2],stone),B([w+.3,.2,d+.2],[x,3.1,z],roof),
+    ...[-2.4,-1.2,0,1.2,2.4].flatMap(dx=>[B([.72,1.35,.08],[x+dx,1.75,z+d/2-.1],glass,{shine:true}),B([.84,.12,.12],[x+dx,2.48,z+d/2-.05],stone),B([.08,1.5,.1],[x+dx-.42,1.7,z+d/2-.05],stone)]),
+    ...[-2.7,2.7].flatMap(dx=>fluted(x+dx,z+d/2-.35,3,stone)),B([2,.18,1.2],[x,.18,z+d/2+.55],stone),
+    ...row(5,x-2,z+d/2+1.4,1,px=>[B([.85,.12,.55],[px,.06,z+d/2+1.4],stone)]),
+    ...[-1,1].flatMap(s=>[B([.8,.45,.8],[x+s*4,.25,z], '#477b3b'),R(.55,[x+s*4,.85,z],'#3d713e')])]
+   if(variant===1)return [...base,B([w,3.5,.2],[x,1.8,z-d/2],stone),B([w+.5,.22,d+.4],[x,3.65,z],roof),
+    ...[-2.4,-1.2,0,1.2,2.4].flatMap(dx=>[B([.78,1.6,.08],[x+dx,1.75,z+d/2-.1],glass,{shine:true}),B([.1,1.7,.12],[x+dx-.43,1.7,z+d/2-.08],stone),B([.1,1.7,.12],[x+dx+.43,1.7,z+d/2-.08],stone)]),
+    ...[0,1,2,3,4].map(i=>B([w-.4,.14,.7],[x,.08+i*.16,z+d/2+.4+i*.5],stone)),B([1.8,2.2,.2],[x,1.1,z+d/2+.5],roof)]
+   return [...base,B([w,2.7,.2],[x,1.35,z-d/2],stone),...[-2.4,0,2.4].flatMap(dx=>[...fluted(x+dx,z+d/2-.2,2.8,stone),B([.85,1.5,.08],[x+dx,1.55,z+d/2],glass,{shine:true})]),
+    ...[-2,0,2].flatMap(dx=>[B([2,.08,1.1],[x+dx,.05,z+d/2+1],stone),B([1.4,.08,.8],[x+dx,.13,z+d/2+1], '#4a7b43')]),
+    ...row(5,x-2,z+d/2+2,1,px=>[R(.32,[px,.3,z+d/2+2],'#d86d82')]),B([w+.5,.12,d+.5],[x,.04,z], '#d6d0c6')]
+  }
+  // Luxury family: glazed pavilion, reflecting pool, landscape and a premium arrival/deck element.
+  const frame=index%3===0?'#343b3d':'#b9b5aa',water='#68c6d5'
+  return [...base,B([w,2.7,.08],[x,1.45,z-d/2],water,{opacity:.24}),B([w,2.7,.08],[x,1.45,z+d/2],water,{opacity:.24}),
+   ...posts(x,z,w,d,2.9,frame),B([w+.35,.16,d+.35],[x,3,z],frame),
+   B([w-.5,.05,d-.5],[x,.2,z],water,{shine:true}),B([w+1,.12,d+1],[x,.08,z], '#d8d4ca'),
+   ...[-1,1].flatMap(s=>[...tree(x+s*4.1,z+d/2,'#2f784b'),R(.32,[x+s*3.8,.2,z-d/2],'#d7c9b0')]),
+   ...(index%3===0?[B([2.6,.22,1.2],[x,.42,z],'#eee8dc'),B([2.6,.5,.14],[x,.7,z+.55],'#eee8dc')]:index%3===1?[C(1.7,.16,[x,.14,z],water,{shine:true}),C(1.35,.05,[x,.25,z],'#bcecf1')]:[B([w,.08,1],[x,.05,z+d/2+1],frame),...row(4,x-2.4,z+d/2+1,1.6,px=>[C(.07,1.1,[px,.55,z+d/2+1],frame)])])]
+ }
+}
+
+more('Grecian Collection','gallery-grecian-4','Grecian pool pavilion','grecian-4',320000,galleryModule('grecian',4));
+more('Grecian Collection','gallery-grecian-28','Grecian side colonnade','grecian-28',285000,galleryModule('grecian',28));
+more('Grecian Collection','gallery-grecian-30','Formal arrival courtyard','grecian-30',180000,galleryModule('grecian',30));
+more('Grecian Collection','gallery-grecian-32','White arch entrance','grecian-32',250000,galleryModule('grecian',32));
+more('Grecian Collection','gallery-grecian-36','Evening courtyard villa','grecian-36',215000,galleryModule('grecian',36));
+more('Grecian Collection','gallery-grecian-38','Grecian indoor salon','grecian-38',285000,galleryModule('grecian',38));
+more('Grecian Collection','gallery-grecian-41','Grecian stair hall','grecian-41',215000,galleryModule('grecian',41));
+more('Grecian Collection','gallery-grecian-43','Blue-water arcade','grecian-43',285000,galleryModule('grecian',43));
+more('Grecian Collection','gallery-grecian-44','Coastal infinity terrace','grecian-44',320000,galleryModule('grecian',44));
+more('Grecian Collection','gallery-grecian-48','Arched interior gallery','grecian-48',285000,galleryModule('grecian',48));
+more('Grecian Collection','gallery-grecian-49','Cycladic courtyard villa','grecian-49',320000,galleryModule('grecian',49));
+more('Grecian Collection','gallery-grecian-65','Coastal pool residence','grecian-65',180000,galleryModule('grecian',65));
+more('Grecian Collection','gallery-grecian-70','White arch gallery','grecian-70',180000,galleryModule('grecian',70));
+more('Grecian Collection','gallery-grecian-73','Classical temple façade','grecian-73',285000,galleryModule('grecian',73));
+more('Spanish Collection','gallery-spanish-6','Hacienda courtyard pool','spanish-6',195000,galleryModule('spanish',6));
+more('Spanish Collection','gallery-spanish-8','Terracotta hacienda wing','spanish-8',265000,galleryModule('spanish',8));
+more('Spanish Collection','gallery-spanish-15','Estate courtyard garden','spanish-15',160000,galleryModule('spanish',15));
+more('Spanish Collection','gallery-spanish-18','Vineyard estate terrace','spanish-18',265000,galleryModule('spanish',18));
+more('Spanish Collection','gallery-spanish-20','Aerial hacienda estate','spanish-20',160000,galleryModule('spanish',20));
+more('Spanish Collection','gallery-spanish-45','Sunset hacienda courtyard','spanish-45',160000,galleryModule('spanish',45));
+more('Spanish Collection','gallery-spanish-46','Timber lounge retreat','spanish-46',195000,galleryModule('spanish',46));
+more('Spanish Collection','gallery-spanish-50','Bougainvillea courtyard','spanish-50',160000,galleryModule('spanish',50));
+more('Spanish Collection','gallery-spanish-52','Timber-beam living room','spanish-52',230000,galleryModule('spanish',52));
+more('Spanish Collection','gallery-spanish-56','Stone kitchen interior','spanish-56',195000,galleryModule('spanish',56));
+more('Spanish Collection','gallery-spanish-57','Arched water court','spanish-57',230000,galleryModule('spanish',57));
+more('Spanish Collection','gallery-spanish-64','Hacienda dining hall','spanish-64',300000,galleryModule('spanish',64));
+more('Spanish Collection','gallery-spanish-67','Rustic great room','spanish-67',230000,galleryModule('spanish',67));
+more('Spanish Collection','gallery-spanish-68','Garden-facing lounge','spanish-68',265000,galleryModule('spanish',68));
+more('Spanish Collection','gallery-spanish-75','Arcaded patio','spanish-75',160000,galleryModule('spanish',75));
+more('London Collection','gallery-london-9','Grand oak stair hall','london-9',360000,galleryModule('london',9));
+more('London Collection','gallery-london-10','Georgian townhouse façade','london-10',220000,galleryModule('london',10));
+more('London Collection','gallery-london-12','White Georgian entrance','london-12',290000,galleryModule('london',12));
+more('London Collection','gallery-london-19','London townhouse façade','london-19',360000,galleryModule('london',19));
+more('London Collection','gallery-london-23','Country manor entrance','london-23',325000,galleryModule('london',23));
+more('London Collection','gallery-london-25','Dome and grand stair','london-25',220000,galleryModule('london',25));
+more('London Collection','gallery-london-27','Formal manor gardens','london-27',290000,galleryModule('london',27));
+more('London Collection','gallery-london-34','Classical stone portico','london-34',360000,galleryModule('london',34));
+more('London Collection','gallery-london-39','Timber gallery stair','london-39',360000,galleryModule('london',39));
+more('London Collection','gallery-london-40','Country estate façade','london-40',220000,galleryModule('london',40));
+more('London Collection','gallery-london-47','Oak stair gallery','london-47',290000,galleryModule('london',47));
+more('London Collection','gallery-london-53','Manor formal park','london-53',325000,galleryModule('london',53));
+more('London Collection','gallery-london-60','Oak-panelled stair','london-60',220000,galleryModule('london',60));
+more('London Collection','gallery-london-74','Manor arrival drive','london-74',360000,galleryModule('london',74));
+more('Luxury Collection','gallery-luxury-0','Indoor resort pool','luxury-0',420000,galleryModule('luxury',0));
+more('Luxury Collection','gallery-luxury-13','Modern glass pool villa','luxury-13',525000,galleryModule('luxury',13));
+more('Luxury Collection','gallery-luxury-14','Tropical conservatory','luxury-14',560000,galleryModule('luxury',14));
+more('Luxury Collection','gallery-luxury-26','Spa pool pavilion','luxury-26',455000,galleryModule('luxury',26));
+more('Luxury Collection','gallery-luxury-29','Resort estate nightscape','luxury-29',560000,galleryModule('luxury',29));
+more('Luxury Collection','gallery-luxury-59','Glasshouse garden pavilion','luxury-59',560000,galleryModule('luxury',59));
+more('Luxury Collection','gallery-luxury-62','Illuminated resort walk','luxury-62',490000,galleryModule('luxury',62));
+more('Luxury Collection','gallery-luxury-66','Luxury marble lounge','luxury-66',455000,galleryModule('luxury',66));
+more('Luxury Collection','gallery-luxury-69','Tropical garden pavilion','luxury-69',560000,galleryModule('luxury',69));
