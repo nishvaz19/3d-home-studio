@@ -9,6 +9,7 @@ import Motion from './Motion.jsx'
 import Living from './Living.jsx'
 import {useState,useEffect,useMemo,useRef,Suspense} from 'react'
 import {Openings,Spread,Rig,Compass,Floor,Grills,Flap} from './Details.jsx'
+import {usedBy} from '../../utils/pick.js'
 import {useView,camera} from '../../store/useView.js'
 import {sunPosition} from '../../utils/sun.js'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
@@ -61,10 +62,29 @@ function Walk({home}){
   else if(!blocked(onLevel(home,0),x,z))camera.position.set(x,1.6,z)})
  return <PointerLockControls/>
 }
+// Nearest visible, solid hit. Guides and selection wireframes are see-through to clicks.
+function pickAt({raycaster,camera,scene,gl},x,y){
+ const r=gl.domElement.getBoundingClientRect()
+ raycaster.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera)
+ for(const {object} of raycaster.intersectObjects(scene.children,true)){
+  const m=object.material;if(!object.isMesh||m.wireframe||(m.transparent&&m.opacity<.5))continue
+  let found,shown=true
+  for(let o=object;o;o=o.parent){shown&&=o.visible;found||=o.userData.pick&&{...o.userData.pick,object:o}}
+  if(!shown)continue
+  if(!found)return null
+  const {object:target,...pick}=found
+  if(pick.roof||pick.sig){const b=new THREE.Box3().setFromObject(target);pick.box=[b.min.toArray(),b.max.toArray()]}
+  return pick}
+ return null
+}
+function Outline({part}){
+ const box=useMemo(()=>part?.box&&new THREE.Box3(new THREE.Vector3(...part.box[0]),new THREE.Vector3(...part.box[1])),[part])
+ return box?<box3Helper args={[box,'#d9a441']} raycast={()=>null}/>:null
+}
 // A stable array: a new one on each render would undo panning and the photo angles.
 const AIM=[6,2,4.5]
 export default function Scene({sun,cutaway,walk,before}){
- const s=useHome(),home=before&&s.baseline||s.home,{level,selected,select,place}=s,[three,setThree]=useState(),[drag,setDrag]=useState(null)
+ const down=useRef(), s=useHome(),home=before&&s.baseline||s.home,{level,selected,select,place}=s,[three,setThree]=useState(),[drag,setDrag]=useState(null)
  const v3=useView(), box=useRef(), [shown,setShown]=useState(true)
  // Truck studio technique: hidden or scrolled-away views stop rendering.
  useEffect(()=>{let seen=true;const sync=()=>setShown(seen&&!document.hidden),io=new IntersectionObserver(([e])=>{seen=e.isIntersecting;sync()})
@@ -73,14 +93,21 @@ export default function Scene({sun,cutaway,walk,before}){
  const mood=MOODS[v3.scene], map=useMemo(tiles,[]),a=(sun-6)/12*Math.PI,ground=new THREE.Plane(new THREE.Vector3(0,1,0),-level*H)
  const top=Math.max(0,...home.walls.map(w=>w.level||0)),open=cutaway&&!walk&&!v3.inside
  // An atrium design stands in for the drawn rooms, except inside one. It can be walked.
- const atrium=(walk||!v3.inside)&&SIGNATURE.some(s=>s.atrium&&isOn(home,s))
+ // A clicked quotation line marks everything it prices, and lifts roofs and atriums out of the way.
+ const lit=s.part?.row?usedBy(home,s.part.row):null, reveal=!!lit&&open
+ const ids=new Set(lit?[...lit.items,...lit.walls,...lit.openings].map(x=>x.id):[]), on=id=>selected===id||ids.has(id)
+ const atrium=!reveal&&(walk||!v3.inside)&&SIGNATURE.some(s=>s.atrium&&isOn(home,s))
  const drop=e=>{e.preventDefault();const type=e.dataTransfer.getData('type');if(!CATALOG[type])return
   const r=three.gl.domElement.getBoundingClientRect(),p=new THREE.Vector3()
   three.raycaster.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),three.camera)
   if(three.raycaster.ray.intersectPlane(ground,p))place({id:crypto.randomUUID(),type,x:p.x,z:p.z,rot:0})}
  const move=e=>{const p=new THREE.Vector3();if(drag&&e.ray.intersectPlane(ground,p))setDrag({...drag,x:p.x,z:p.z,moved:true})}
  const up=()=>{if(drag?.moved){const {moved,...i}=drag;place(i)}setDrag(null)}
- return <div ref={box} className="view" onDragOver={e=>e.preventDefault()} onDrop={drop} onPointerUp={up}>
+ // Truck studio technique: a click (not an orbit drag) raycasts to the nearest solid component.
+ const click=e=>{const d=down.current;down.current=null
+  if(walk||before||!d||!three||e.target!==three.gl.domElement||Math.hypot(e.clientX-d[0],e.clientY-d[1])>5)return
+  const found=pickAt(three,e.clientX,e.clientY);if(found?.id)select(found.id);else if(found)s.pick(found);else select(null)}
+ return <div ref={box} className="view" onDragOver={e=>e.preventDefault()} onDrop={drop} onPointerDown={e=>{down.current=e.button?null:[e.clientX,e.clientY]}} onPointerUp={e=>{up();click(e)}}>
   {!walk&&<div className="roompad">{(home.rooms||[]).filter(r=>!r.level).map(r=><button key={r.id||r.name} aria-pressed={v3.inside===r.name} onClick={()=>{useView.setState({inside:r.name});camera('room')}}>{r.name}</button>)}
     {v3.inside&&<button onClick={()=>camera('reset')}>Whole house</button>}
     <button aria-pressed={v3.scene==='Warm evening'} onClick={()=>useView.setState({scene:v3.scene==='Warm evening'?'':'Warm evening'})}>Evening light</button>
@@ -100,26 +127,28 @@ export default function Scene({sun,cutaway,walk,before}){
    <mesh userData={{helper:true}} receiveShadow rotation-x={-Math.PI/2} position={[6,-.06,4.5]} onPointerMove={move}><planeGeometry args={[240,240]}/><meshStandardMaterial color="#8fac6a"/></mesh>
    {Array.from({length:top+1},(_,n)=>n).filter(n=>!atrium&&(!open||n<=level)).map(n=>{const h=onLevel(home,n),b=bounds(h.walls);if(!b)return null
     return <Spread key={n} y={n*H+(v3.explode&&!walk?n*2.5:0)}>
-     <mesh receiveShadow rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,0,(b.z1+b.z2)/2]} onPointerMove={move}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><Floor name={home.floor} color={FLOORS[home.floor]||'#c9c0b4'} w={b.x2-b.x1} d={b.z2-b.z1}/></mesh>
+     <mesh userData={{pick:{floor:n}}} receiveShadow rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,0,(b.z1+b.z2)/2]} onPointerMove={move}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><Floor name={home.floor} color={FLOORS[home.floor]||'#c9c0b4'} w={b.x2-b.x1} d={b.z2-b.z1}/></mesh>
+     {(s.part?.floor===n||lit?.floor)&&<mesh userData={{helper:true}} rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,.012,(b.z1+b.z2)/2]}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><meshBasicMaterial color="#d9a441" transparent opacity={.3} depthWrite={false}/></mesh>}
      {h.walls.map(w=>{const L=len(w),wh=open&&n===level?1.2:w.double&&!n?H*2:H,cuts=h.openings.filter(o=>o.wall===w.id)
-      return <mesh key={w.id+wh+T+cuts.map(o=>[o.id,o.width,o.height,o.sill])} castShadow receiveShadow position={[(w.x1+w.x2)/2,wh/2,(w.z1+w.z2)/2]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
+      return <mesh key={w.id+wh+T+cuts.map(o=>[o.id,o.width,o.height,o.sill])} userData={{pick:{id:w.id}}} castShadow receiveShadow position={[(w.x1+w.x2)/2,wh/2,(w.z1+w.z2)/2]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
        <Geometry><Base><boxGeometry args={[L+T,wh,T]}/></Base>
         {cuts.map(o=><Subtraction key={o.id} position={[(o.t-.5)*L,o.sill+o.height/2-wh/2,0]}><boxGeometry args={[o.width,o.height,T*2]}/></Subtraction>)}
-       </Geometry><meshStandardMaterial color={FINISHES[home.finish]}/></mesh>})}
-     <Openings h={h} b={b} chhajja={home.chhajja} cut={open&&n===level}/>
+       </Geometry><meshStandardMaterial color={FINISHES[home.finish]} emissive={on(w.id)?'#8a5a00':'#000'}/></mesh>})}
+     <Openings h={h} b={b} chhajja={home.chhajja} cut={open&&n===level} on={on}/>
      {h.items.filter(i=>!s.hidden[CATALOG[i.type].layer]).map(i=>{const v=drag?.id===i.id?drag:i,c=CATALOG[i.type]
-      return <group key={i.id} position={[v.x,v.lift||0,v.z]} rotation-y={v.rot*Math.PI/180} onPointerDown={e=>{if(walk||before)return;e.stopPropagation();select(i.id);setDrag(i)}}>
+      return <group key={i.id} userData={{pick:{id:i.id}}} position={[v.x,v.lift||0,v.z]} rotation-y={v.rot*Math.PI/180} onPointerDown={e=>{if(walk||before)return;e.stopPropagation();select(i.id);setDrag(i)}}>
        <Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Motion type={i.type} open={selected===i.id}><Model type={i.type} mat={i.mat}/></Motion></Suspense>{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
        {selected===i.id&&v3.guides&&!c.layer&&<mesh userData={{helper:true}} position={[0,.015,c.d/2+Math.max(.6,c.clear)/2]} rotation-x={-Math.PI/2}><planeGeometry args={[c.w,Math.max(.6,c.clear)]}/><meshBasicMaterial color="#2f9d55" transparent opacity={.35}/></mesh>}
-       {selected===i.id&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#d9a441"/></mesh>}</group>})}
-     {!open&&n===0&&home.roof&&!SIGNATURE.some(s=>(s.roof||s.key==='porte')&&isOn(home,s))&&<Verandah b={b} map={map}/>}
+       {on(i.id)&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#d9a441"/></mesh>}</group>})}
+     {!open&&n===0&&home.roof&&!SIGNATURE.some(s=>(s.roof||s.key==='porte')&&isOn(home,s))&&<group userData={{pick:{roof:true}}}><Verandah b={b} map={map}/></group>}
      {!open&&n===0&&home.roof&&v3.grills&&<Grills b={b}/>}
-     {!open&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}>{!['glass','mansard','villa'].includes(home.roofStyle)&&roofParts(b,home.court).map((r,k)=>{const Kind=home.roofStyle==='flat'?Flat:home.roofStyle==='gable'?Gable:Roof;return <Kind key={k} b={r} y={H} map={map}/>})}{home.roofStyle==='flat'&&home.terrace&&<Terrace b={roofParts(b,home.court)[0]} y={H} has={home.terrace}/>}</Spread>}
+     {!open&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}><group userData={{pick:{roof:true}}}>{!['glass','mansard','villa'].includes(home.roofStyle)&&roofParts(b,home.court).map((r,k)=>{const Kind=home.roofStyle==='flat'?Flat:home.roofStyle==='gable'?Gable:Roof;return <Kind key={k} b={r} y={H} map={map}/>})}{home.roofStyle==='flat'&&home.terrace&&<Terrace b={roofParts(b,home.court)[0]} y={H} has={home.terrace}/>}</group></Spread>}
     </Spread>})}
    {v3.scene==='Diwali festival'&&[[1,1],[11,1],[1,8],[11,8],[6,10]].map(([x,z])=><pointLight key={x+'-'+z} position={[x,1.4,z]} color="#ffb020" intensity={6} distance={6}/>)}
    <Extras3D/>
-   <Signature home={home} inside={v3.inside}/>
+   <Signature home={home} inside={v3.inside||reveal}/>
    <Compass north={home.north}/>
+   <Outline part={s.part} home={home}/>
    <Rig/>
    {walk?<Walk home={home}/>:<OrbitControls autoRotate={!!home.wizard?.drone} autoRotateSpeed={.8} makeDefault enabled={!drag} target={AIM} maxPolarAngle={1.5}/>}
   </Canvas></div>

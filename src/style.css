@@ -92,3 +92,9 @@ body.dark .side,body.dark .tabs,body.dark .pricebar{background:#27302a}body.dark
 .luxury details{grid-column:1/-1}.luxury summary{font-weight:600;padding:8px 0;cursor:pointer}.luxury details button{width:100%;margin-bottom:6px}
 body.present .side,body.present .top,body.present .account,body.present .roompad{display:none}body.present .work{grid-template-columns:1fr}
 .studio-tools summary{font-weight:700;padding:10px 0;cursor:pointer}.studio-tools button,.studio-tools label{display:block;width:100%;margin-bottom:6px;text-align:left}.studio-tools small{display:block;color:#5b665e}.studio-tools input{width:100%}
+/* Clicked component and its quotation lines */
+.picked{position:sticky;top:58px;z-index:2;max-height:40%;overflow:auto;margin:8px 0;padding:10px 12px;border:2px solid #d9a441;border-radius:12px;background:#fff8e8;color:#2a211c}
+.picked>button{float:right}.picked ul{list-style:none;margin:6px 0 0;padding:0}.picked li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #e8d7ad}.picked li b{text-align:right;white-space:nowrap}.picked small{display:block;font-weight:400;opacity:.75}
+tr.hit td{background:#ffe7ad;color:#2a211c}
+@media(max-width:900px){.picked{position:fixed;left:8px;right:8px;top:auto;bottom:100px;max-height:30vh;z-index:29}}
+.locate{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.locate:focus-visible{outline:2px solid #8b4a32}.side tbody tr{cursor:pointer}

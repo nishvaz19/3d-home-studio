@@ -28,5 +28,5 @@ function Part({part:[shape,size,pos,color,e={}]}){
 export default function Signature({home,inside}){
  const b=bounds(home.walls.filter(w=>!w.level));if(!b)return null
  const y=(Math.max(0,...home.walls.map(w=>w.level||0))+1)*3
-  return <group>{SIGNATURE.filter(s=>isOn(home,s)&&!(inside&&s.roof)).map(s=><group key={s.key}>{s.make(b,y).map((p,i)=><Part key={i} part={p}/>)}</group>)}</group>
+  return <group>{SIGNATURE.filter(s=>isOn(home,s)&&!(inside&&s.roof)).map(s=><group key={s.key} userData={{pick:{sig:s.key}}}>{s.make(b,y).map((p,i)=><Part key={i} part={p}/>)}</group>)}</group>
 }

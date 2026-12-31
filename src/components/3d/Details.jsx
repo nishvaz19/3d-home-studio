@@ -41,9 +41,16 @@ function Chhajja({o,w,b}){
  const x=w.x1+(w.x2-w.x1)*o.t, z=w.z1+(w.z2-w.z1)*o.t, flat=w.z1===w.z2, out=(flat?z-(b.z1+b.z2)/2:x-(b.x1+b.x2)/2)<0?-1:1
  return <mesh position={[x+(flat?0:out*.35),o.sill+o.height+.12,z+(flat?out*.35:0)]} castShadow><boxGeometry args={flat?[o.width+.4,.08,.6]:[.6,.08,o.width+.4]}/><meshStandardMaterial color="#b9b2a6"/></mesh>
 }
-export function Openings({h,b,chhajja,cut}){
+// Clickable area of a door or window (a window is only a hole in the wall), tinted when selected.
+function Target({o,w,cut,on}){
+ const height=cut?Math.max(0,Math.min(o.height,1.2-o.sill)):o.height
+ if(!height)return null
+ return <mesh position={[w.x1+(w.x2-w.x1)*o.t,o.sill+height/2,w.z1+(w.z2-w.z1)*o.t]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
+  <boxGeometry args={[o.width,height,T+.14]}/><meshBasicMaterial visible={on} color="#d9a441" transparent opacity={.55} depthWrite={false}/></mesh>
+}
+export function Openings({h,b,chhajja,cut,on}){
  return h.openings.map(o=>{const w=h.walls.find(w=>w.id===o.wall);if(!w)return null
-  return o.kind==='door'?<Door key={o.id} o={o} w={w} cut={cut}/>:chhajja&&!cut?<Chhajja key={o.id} o={o} w={w} b={b}/>:null})
+  return <group key={o.id} userData={{pick:{id:o.id}}}>{o.kind==='door'?<Door o={o} w={w} cut={cut}/>:chhajja&&!cut&&<Chhajja o={o} w={w} b={b}/>}<Target o={o} w={w} cut={cut} on={on(o.id)}/></group>})
 }
 // Exploded view, eased the same way the truck studio spreads its modules.
 export function Spread({y,children}){

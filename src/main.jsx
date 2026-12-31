@@ -1,7 +1,10 @@
 import {SIGNATURE} from './catalog/signature.js'
 import {isOn} from './utils/signature.js'
 import {picture} from './utils/image.js'
-import {useState,useEffect} from 'react'
+import {useState,useEffect,useRef} from 'react'
+import Picked from './components/Picked.jsx'
+import {partOf,usedBy,reveals} from './utils/pick.js'
+import {camera,useView} from './store/useView.js'
 import {createRoot} from 'react-dom/client'
 import Plan from './components/2d/Plan.jsx'
 import Scene from './components/3d/Scene.jsx'
@@ -37,6 +40,19 @@ function App(){
  const rates=home.biz?.rates||{}, setRates=v=>useHome.setState(st=>({home:{...st.home,biz:{...st.home.biz,rates:v}}})), [v]=view
  setH(home.height||3);setT(home.thickness||.2)
  const issues=[...new Set([0,1,s.level])].flatMap(n=>assess(onLevel(home,n),chair)), price=priceHome(home), rows=price.rows, item=home.items.find(i=>i.id===selected)
+ const part=partOf(home,selected,s.part), costs=useRef(), partKey=part?`${selected}|${JSON.stringify(s.part)}`:''
+ // Staff jump to the matching cost line, except while editing. Everyone sees the summary card.
+ useEffect(()=>{if(!partKey||!staff||tab==='Edit'||s.part?.row)return;setTab('Quote');costs.current.closest('details').open=true
+  requestAnimationFrame(()=>costs.current?.querySelector('tr.hit')?.scrollIntoView({behavior:'smooth',block:'center'}))},[partKey])
+ // A quotation line was clicked: open the house (or close it, for the roof) and show the 3D view.
+ const locate=r=>{s.pick({row:r.key,name:r.name})
+  const inside=reveals(home,r.key);if(inside===null)return
+  setCut(inside);setWalk(false);setBefore(false);if(show==='plan')setShow('split')
+  if(useView.getState().inside){useView.setState({inside:null});camera('reset')}
+  const u=usedBy(home,r.key), found=[...u.items,...u.walls,...u.openings.map(o=>home.walls.find(w=>w.id===o.wall))], levels=found.map(x=>x.level||0)
+  if(levels.length&&!levels.includes(s.level))useHome.setState({level:levels[0]})
+  const layers=Object.fromEntries(u.items.map(i=>[CATALOG[i.type].layer,false]));useHome.setState({hidden:{...s.hidden,...layers}})
+  if(innerWidth<=900)document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
  const open=h=>{if(!['walls','items','openings'].every(k=>Array.isArray(h[k]))||!h.items.every(i=>CATALOG[i.type])||!h.openings.every(o=>h.walls.some(w=>w.id===o.wall)))throw 0
   s.edit(()=>h)}
  const load=async e=>{try{open(JSON.parse(await e.target.files[0].text()))}catch{alert('That file is not a Home Studio project.')}}
@@ -67,6 +83,7 @@ function App(){
    </div>
    <aside className="side">
     <div className="tabs">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setTool('select')}}>{t}</button>)}</div>
+    <Picked part={part} rows={rows}/>
     <div className="pane" hidden={tab!=='Design'}><Wizard/></div>
     <div className="pane" hidden={tab!=='Edit'}>
      {group('Furniture and finishes',<><Tools view={view} walk={walk}/>
@@ -98,7 +115,7 @@ function App(){
      {group('Materials and cost',<section>{staff&&<div><h2>Materials and cost</h2>
     <button onClick={()=>setRates({})}>Reset to price book</button>
     <button onClick={()=>file('bom.csv',toCSV(rows))}>Export CSV</button>
-    <table><tbody>{rows.map(r=><tr key={r.key}><td>{r.name}</td><td>{r.qty} {r.unit}</td>
+    <table><tbody ref={costs}>{rows.map(r=><tr key={r.key} className={part?.keys.includes(r.key)?'hit':undefined} onClick={e=>e.target.tagName!=='INPUT'&&locate(r)}><td><button className="locate" aria-label={`Show ${r.name} in 3D`}>{r.name}</button></td><td>{r.qty} {r.unit}</td>
      <td><input aria-label={`Rate for ${r.name}`} type="number" placeholder={r.rate} value={rates[r.key]??''} onChange={e=>setRates({...rates,[r.key]:e.target.value})}/></td>
      <td>{inr(r.amount)}</td></tr>)}</tbody></table>
     <strong>Items {inr(price.subtotal)} + fees and GST = total {inr(price.total)}</strong></div>}</section>,true)}

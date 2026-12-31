@@ -1,0 +1,43 @@
+import {test,expect} from '@playwright/test'
+test.use({baseURL:'http://127.0.0.1:4173',viewport:{width:1400,height:900}})
+test('clicking a component in the plan or 3D highlights its quotation lines',async({page})=>{
+ await page.goto('/')
+ await page.getByLabel('6-digit code').fill('123456')
+ await page.getByRole('button',{name:'Sign in'}).click()
+ const card=page.getByLabel('Selected component')
+ await page.locator('main svg text',{hasText:/^Sofa/}).first().click({force:true})
+ await expect(card).toContainText('Sofa')
+ await expect(page.locator('tr.hit').first()).toBeVisible()
+ await page.getByRole('button',{name:'Clear selection'}).click()
+ await expect(card).toHaveCount(0)
+ // 3D: sweep a grid of points until several kinds of component have answered.
+ await page.getByRole('button',{name:'3D',exact:true}).click()
+ await page.waitForTimeout(2500)
+ const box=await page.locator('main canvas').boundingBox(), seen=new Set()
+ for(const fy of [.45,.55,.65])for(const fx of [.35,.45,.55,.65]){
+  await page.mouse.click(box.x+box.width*fx,box.y+box.height*fy)
+  if(await card.count())seen.add((await card.locator('strong').innerText()).split(',')[0])
+ }
+ console.log('picked in 3D:',[...seen].join(' | '))
+ expect(seen.size).toBeGreaterThan(1)
+ await page.screenshot({path:'/tmp/pick.png'})
+})
+
+test('a quotation line cuts away the roof and highlights its components',async({page})=>{
+ test.setTimeout(90_000)
+ await page.goto('/')
+ await page.getByLabel('6-digit code').fill('123456')
+ await page.getByRole('button',{name:'Sign in'}).click()
+ await page.locator('.side .tabs').getByRole('button',{name:'Edit'}).click()
+ await page.getByText('View options').click()
+ const cut=page.getByLabel('Cutaway walls')
+ await cut.uncheck()
+ await page.locator('.side .tabs').getByRole('button',{name:'Quote'}).click()
+ await page.getByRole('button',{name:'Show Sofa in 3D'}).click()
+ await expect(cut).toBeChecked()
+ await expect(page.getByLabel('Selected component')).toContainText('Sofa')
+ await page.waitForTimeout(2000)
+ await page.screenshot({path:'/tmp/row.png'})
+ await page.getByRole('button',{name:/^Show Tiled roof/}).click()
+ await expect(cut).not.toBeChecked()
+})

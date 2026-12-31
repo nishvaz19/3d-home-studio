@@ -218,4 +218,14 @@ Reference pictures. The app draws simpler 3D models.
 ## Testing
 See [docs/testing.md](docs/testing.md).
 
+To check clickable cost table rows in Codespaces:
+
+```bash
+npm ci && npm run models
+VITE_DATA_MODE=local npx vite build --outDir dist-local
+npx playwright test -c playwright.static.config.js pick.spec.js
+```
+
+The test server reads `dist-local`, so build into that folder (`npm run build:local` writes to `dist`). If Playwright has no browser yet, run `./setup-playwright.sh` first.
+
 **Quotation PDF:** Quote tab (or the wizard Review step), then Download quotation (PDF). It fills the editable quotation letter (`src/utils/merge.js`), adds 3D views, floor plans, the price from `priceHome()`, payment stages and terms. The quotation is a professionally laid out PDF document, not a JSON file. **Save project** exports a JSON project file, which is not the quotation.
