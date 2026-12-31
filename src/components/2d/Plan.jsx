@@ -1,13 +1,13 @@
 import {useView} from '../../store/useView.js'
 import {useState,useRef} from 'react'
 import {useHome} from '../../store/useHome.js'
-import {usedBy} from '../../utils/pick.js'
+import {litBy} from '../../utils/pick.js'
 import {bounds,footprint,openingPoint,snap,len,T,onLevel} from '../../utils/geometry.js'
 import {CATALOG} from '../../catalog/items.js'
 export default function Plan({tool,zoom=1,feet}){
  const {home:all,level,selected,select,edit,place}=useHome(), home=onLevel(all,level)
  const part=useHome(s=>s.part)
- const lit=part?.row?usedBy(home,part.row):null, on=id=>selected===id||!!lit&&[...lit.items,...lit.walls,...lit.openings].some(x=>x.id===id)
+ const lit=litBy(home,part), on=id=>selected===id||!!lit&&[...lit.items,...lit.walls,...lit.openings].some(x=>x.id===id)
  const guides=useView(v=>v.guides)
  const [start,setStart]=useState(null), [drag,setDrag]=useState(null), svg=useRef()
  const at=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.current.getScreenCTM().inverse());return {x:snap(p.x),z:snap(p.y)}}
@@ -42,17 +42,17 @@ export default function Plan({tool,zoom=1,feet}){
   onDragOver={e=>e.preventDefault()} onDrop={e=>{const type=e.dataTransfer.getData('type');if(CATALOG[type])place({id:crypto.randomUUID(),type,rot:0,...at(e)})}}>
   <defs><pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#c5cec3" strokeWidth=".02"/></pattern></defs>
   <rect x="-1" y="-1" width="16" height="12" fill="url(#g)"/>
-  {(part?.floor===level||lit?.floor)&&home.walls.length>0&&(b=><rect x={b.x1} y={b.z1} width={b.x2-b.x1} height={b.z2-b.z1} fill="#d9a441" opacity=".22"/>)(bounds(home.walls))}
+  {(part?.floor===level||lit?.floor)&&home.walls.length>0&&(b=><rect x={b.x1} y={b.z1} width={b.x2-b.x1} height={b.z2-b.z1} fill="#c62828" opacity=".22"/>)(bounds(home.walls))}
   {home.walls.map(w=><g key={w.id} onPointerDown={e=>onWall(e,w)}>
-   <line x1={w.x1} y1={w.z1} x2={w.x2} y2={w.z2} stroke={on(w.id)?'#d9a441':'#8b4a32'} strokeWidth={T} strokeLinecap="square"/>
+   <line x1={w.x1} y1={w.z1} x2={w.x2} y2={w.z2} stroke={on(w.id)?'#c62828':'#8b4a32'} strokeWidth={T} strokeLinecap="square"/>
    <text x={(w.x1+w.x2)/2+.15} y={(w.z1+w.z2)/2-.2}>{feet?`${Math.floor(Math.round(len(w)*39.37)/12)}' ${Math.round(len(w)*39.37)%12}"`:`${len(w).toFixed(2)} m`}</text></g>)}
   {home.openings.map(o=>{const w=home.walls.find(w=>w.id===o.wall),p=openingPoint(o,w),flat=w.z1===w.z2
    return <rect key={o.id} x={p.x-(flat?o.width:T)/2} y={p.z-(flat?T:o.width)/2} width={flat?o.width:T} height={flat?T:o.width} transform={w.x1!==w.x2&&w.z1!==w.z2?`rotate(${Math.atan2(w.z2-w.z1,w.x2-w.x1)*180/Math.PI-90} ${p.x} ${p.z})`:undefined}
-    fill={o.kind==='door'?'#fff':'#8fc3d4'} stroke={on(o.id)?'#d9a441':'#333'} strokeWidth=".04" onPointerDown={e=>{e.stopPropagation();select(o.id)}}/>})}
+    fill={o.kind==='door'?'#fff':'#8fc3d4'} stroke={on(o.id)?'#c62828':'#333'} strokeWidth=".04" onPointerDown={e=>{e.stopPropagation();select(o.id)}}/>})}
   {home.openings.map(o=>{const w=home.walls.find(w=>w.id===o.wall),p=openingPoint(o,w);return <text key={'s'+o.id} className="opening-size" x={p.x} y={p.z+.3} textAnchor="middle">{o.kind==='door'?'D':'W'} {Math.round(o.width*1000)} x {Math.round(o.height*1000)}</text>})}
   {home.items.filter(i=>!useHome.getState().hidden[CATALOG[i.type].layer]).map(i=>{const v=drag?.id===i.id?drag:i,f=footprint(v)
    return <g key={i.id} onPointerDown={e=>{if(tool!=='select')return;e.stopPropagation();select(i.id);if(!i.locked)setDrag(i)}}>
-    <rect x={f.x1} y={f.z1} width={f.x2-f.x1} height={f.z2-f.z1} fill={CATALOG[i.type].color} opacity=".85" stroke={on(i.id)?'#d9a441':'none'} strokeWidth=".1"/>
+    <rect x={f.x1} y={f.z1} width={f.x2-f.x1} height={f.z2-f.z1} fill={CATALOG[i.type].color} opacity=".85" stroke={on(i.id)?'#c62828':'none'} strokeWidth=".1"/>
     <text x={f.x1+.05} y={v.z}>{CATALOG[i.type].name}</text></g>})}
   {(all.rooms||[]).filter(r=>(r.level||0)===useHome.getState().level).map(r=><text key={r.id} x={r.x} y={r.z} textAnchor="middle" style={{fontSize:'.3px'}}>{r.name}</text>)}
   {guides&&home.items.filter(i=>i.id===selected&&!CATALOG[i.type].layer).map(i=>{const c=CATALOG[i.type],need=Math.max(.6,c.clear)

@@ -11,6 +11,7 @@ import Cribs from './Cribs.jsx'
 import {cribs} from '../utils/cribs.js'
 import Studio from './Studio.jsx'
 import {STYLES,EXTRAS,setStyle,toggleExtra} from '../utils/roof.js'
+import {editAndShow} from '../utils/spotlight.js'
 import Designs from './Designs.jsx'
 import Contract from './Contract.jsx'
 
@@ -32,7 +33,8 @@ export default function Wizard({steps=QUICK,review=true}){
   const on=cur.multi&&chosen[label]
   if(step===0&&!confirm('Start a new design with this house? The current one is replaced (Undo brings it back).'))return
   const next=run(on?off:apply), was=step===0&&steps!==QUICK?{}:chosen
-  edit(()=>({...next,wizard:{...next.wizard,chosen:{...was,[cur.multi?label:cur.title]:cur.multi?!on:label}}}))}
+  const change=()=>({...next,wizard:{...next.wizard,chosen:{...was,[cur.multi?label:cur.title]:cur.multi?!on:label}}})
+  if(step===0)edit(change);else editAndShow(change,cur.title==='Kitchen'?`${label} kitchen`:label)}
  // Furnishing adds a plain fridge, so the IoT one is re-applied after it.
  const dress=(next,c)=>c.Fridge?luxury(next,'Fridge',true).home:next
  const titles=[...steps.map(s=>s.title),...(review?['Review and sign']:[])], go=i=>setStep(i)
@@ -45,17 +47,17 @@ export default function Wizard({steps=QUICK,review=true}){
       return <button key={label} className="card" aria-pressed={on} onClick={()=>choose(label,apply,off)}>{steps===QUICK&&SHAPE[label]&&<svg className="shape" viewBox="0 0 48 36" aria-hidden="true"><path d={SHAPE[label]}/></svg>}<strong>{label}</strong>{SWATCH[label]&&<span className="swatch">{SWATCH[label].map(c=><i key={c} style={{background:c}}/>)}</span>}{ABOUT[label]&&<small>{ABOUT[label]}</small>}
        <span>{step===0?inr(next):on?(cur.multi?`Included · remove saves ${inr(-delta)}`:'Selected'):delta===0?'No price change':`${delta>0?'+':'−'}${inr(Math.abs(delta))}`}</span></button>})}</div>
     {steps===QUICK&&home.walls.length>0&&(()=>{const on=!!chosen.Furniture, next=dress((on?unfurnish:furnish)(home),chosen), delta=priceHome(next).total-total
-     return <button className="furnish" aria-pressed={on} onClick={()=>edit(()=>({...next,wizard:{...next.wizard,chosen:{...chosen,Furniture:!on}}}))}>{on?'Remove furniture':'Show it furnished'} <small>{delta<0?'−':'+'}{inr(Math.abs(delta))}</small></button>})()}
+     return <button className="furnish" aria-pressed={on} onClick={()=>editAndShow(()=>({...next,wizard:{...next.wizard,chosen:{...chosen,Furniture:!on}}}),'Furniture')}>{on?'Remove furniture':'Show it furnished'} <small>{delta<0?'−':'+'}{inr(Math.abs(delta))}</small></button>})()}
     {steps===QUICK&&home.walls.length>0&&<fieldset className="luxury"><legend>Make it luxurious</legend>{Object.entries(LUXURY).map(([k,label])=>{const on=!!chosen[k], next=k==='Chimney'?chimney(home,!on):home, delta=priceHome(next).total-total
-      return <button key={k} aria-pressed={on} onClick={()=>edit(()=>({...next,wizard:{...next.wizard,chosen:{...chosen,[k]:!on}}}))}>{on?'✓ ':''}{label}<small>{k!=='Chimney'?'Preview, not priced':delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}
+      return <button key={k} aria-pressed={on} onClick={()=>editAndShow(()=>({...next,wizard:{...next.wizard,chosen:{...chosen,[k]:!on}}}),label)}>{on?'✓ ':''}{label}<small>{k!=='Chimney'?'Preview, not priced':delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}
       {Object.entries(PRICED).map(([k,label])=>{const on=k==='Marble'?home.floor==='makrana_white':!!chosen[k]
       let {home:next,missed:none}=luxury(home,k,!on);if(k==='Fridge'&&on&&chosen.Furniture)next=furnish(next)
       const delta=priceHome(next).total-total, full=!on&&none.length>0&&delta===0
-      return <button key={k} aria-pressed={on} disabled={full} onClick={()=>edit(()=>({...next,wizard:{...next.wizard,chosen:{...chosen,[k]:!on},missed:{...next.wizard?.missed,[k]:on?[]:none}}}))}>{on?'✓ ':''}{label}<small>{full?'No space in this home':delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}</fieldset>}
+      return <button key={k} aria-pressed={on} disabled={full} onClick={()=>editAndShow(()=>({...next,wizard:{...next.wizard,chosen:{...chosen,[k]:!on},missed:{...next.wizard?.missed,[k]:on?[]:none}}}),label)}>{on?'✓ ':''}{label}<small>{full?'No space in this home':delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}</fieldset>}
     {steps===QUICK&&home.walls.length>0&&<Designs home={home} edit={edit}/>}
     {steps===QUICK&&home.walls.length>0&&<fieldset className="luxury"><legend>Roof and terrace</legend>
      {[...Object.entries(STYLES).map(([k,label])=>[k,label,home.roof&&(home.roofStyle||'hip')===k,setStyle(home,k)]),...Object.entries(EXTRAS).map(([k,label])=>[k,label,home.roofStyle==='flat'&&!!home.terrace?.[k],toggleExtra(home,k)])].map(([k,label,on,next])=>{const delta=priceHome(next).total-total
-      return <button key={k} aria-pressed={!!on} onClick={()=>edit(()=>next)}>{on?'✓ ':''}{label}<small>{delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}</fieldset>}
+      return <button key={k} aria-pressed={!!on} onClick={()=>editAndShow(()=>next,label)}>{on?'✓ ':''}{label}<small>{delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}</fieldset>}
     {steps===QUICK&&home.walls.length>0&&<Cribs home={home} edit={edit}/>}
     {steps===QUICK&&home.walls.length>0&&<Studio home={home} edit={edit}/>}
     {missed.length>0&&<p role="alert">No room for: {missed.map(t=>CATALOG[t].name).join(', ')}. Not added and not charged.</p>}

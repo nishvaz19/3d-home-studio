@@ -98,3 +98,7 @@ body.present .side,body.present .top,body.present .account,body.present .roompad
 tr.hit td{background:#ffe7ad;color:#2a211c}
 @media(max-width:900px){.picked{position:fixed;left:8px;right:8px;top:auto;bottom:100px;max-height:30vh;z-index:29}}
 .locate{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.locate:focus-visible{outline:2px solid #8b4a32}.side tbody tr{cursor:pointer}
+/* Clear red selection treatment for quotation-linked components. */
+.picked{border-color:#c62828;background:#fff1f0}
+tr.hit{outline:2px solid #c62828;outline-offset:-2px;background:#fff1f0}
+button:focus-visible,summary:focus-visible{outline-color:#c62828}

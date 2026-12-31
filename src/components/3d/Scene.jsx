@@ -9,7 +9,7 @@ import Motion from './Motion.jsx'
 import Living from './Living.jsx'
 import {useState,useEffect,useMemo,useRef,Suspense} from 'react'
 import {Openings,Spread,Rig,Compass,Floor,Grills,Flap} from './Details.jsx'
-import {usedBy} from '../../utils/pick.js'
+import {litBy} from '../../utils/pick.js'
 import {useView,camera} from '../../store/useView.js'
 import {sunPosition} from '../../utils/sun.js'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
@@ -79,7 +79,7 @@ function pickAt({raycaster,camera,scene,gl},x,y){
 }
 function Outline({part}){
  const box=useMemo(()=>part?.box&&new THREE.Box3(new THREE.Vector3(...part.box[0]),new THREE.Vector3(...part.box[1])),[part])
- return box?<box3Helper args={[box,'#d9a441']} raycast={()=>null}/>:null
+ return box?<box3Helper args={[box,'#c62828']} raycast={()=>null}/>:null
 }
 // A stable array: a new one on each render would undo panning and the photo angles.
 const AIM=[6,2,4.5]
@@ -94,7 +94,7 @@ export default function Scene({sun,cutaway,walk,before}){
  const top=Math.max(0,...home.walls.map(w=>w.level||0)),open=cutaway&&!walk&&!v3.inside
  // An atrium design stands in for the drawn rooms, except inside one. It can be walked.
  // A clicked quotation line marks everything it prices, and lifts roofs and atriums out of the way.
- const lit=s.part?.row?usedBy(home,s.part.row):null, reveal=!!lit&&open
+ const lit=litBy(home,s.part), reveal=!!lit&&open
  const ids=new Set(lit?[...lit.items,...lit.walls,...lit.openings].map(x=>x.id):[]), on=id=>selected===id||ids.has(id)
  const atrium=!reveal&&(walk||!v3.inside)&&SIGNATURE.some(s=>s.atrium&&isOn(home,s))
  const drop=e=>{e.preventDefault();const type=e.dataTransfer.getData('type');if(!CATALOG[type])return
@@ -128,7 +128,7 @@ export default function Scene({sun,cutaway,walk,before}){
    {Array.from({length:top+1},(_,n)=>n).filter(n=>!atrium&&(!open||n<=level)).map(n=>{const h=onLevel(home,n),b=bounds(h.walls);if(!b)return null
     return <Spread key={n} y={n*H+(v3.explode&&!walk?n*2.5:0)}>
      <mesh userData={{pick:{floor:n}}} receiveShadow rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,0,(b.z1+b.z2)/2]} onPointerMove={move}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><Floor name={home.floor} color={FLOORS[home.floor]||'#c9c0b4'} w={b.x2-b.x1} d={b.z2-b.z1}/></mesh>
-     {(s.part?.floor===n||lit?.floor)&&<mesh userData={{helper:true}} rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,.012,(b.z1+b.z2)/2]}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><meshBasicMaterial color="#d9a441" transparent opacity={.3} depthWrite={false}/></mesh>}
+     {(s.part?.floor===n||lit?.floor)&&<mesh userData={{helper:true}} rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,.012,(b.z1+b.z2)/2]}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><meshBasicMaterial color="#c62828" transparent opacity={.3} depthWrite={false}/></mesh>}
      {h.walls.map(w=>{const L=len(w),wh=open&&n===level?1.2:w.double&&!n?H*2:H,cuts=h.openings.filter(o=>o.wall===w.id)
       return <mesh key={w.id+wh+T+cuts.map(o=>[o.id,o.width,o.height,o.sill])} userData={{pick:{id:w.id}}} castShadow receiveShadow position={[(w.x1+w.x2)/2,wh/2,(w.z1+w.z2)/2]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
        <Geometry><Base><boxGeometry args={[L+T,wh,T]}/></Base>
@@ -139,7 +139,7 @@ export default function Scene({sun,cutaway,walk,before}){
       return <group key={i.id} userData={{pick:{id:i.id}}} position={[v.x,v.lift||0,v.z]} rotation-y={v.rot*Math.PI/180} onPointerDown={e=>{if(walk||before)return;e.stopPropagation();select(i.id);setDrag(i)}}>
        <Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Motion type={i.type} open={selected===i.id}><Model type={i.type} mat={i.mat}/></Motion></Suspense>{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
        {selected===i.id&&v3.guides&&!c.layer&&<mesh userData={{helper:true}} position={[0,.015,c.d/2+Math.max(.6,c.clear)/2]} rotation-x={-Math.PI/2}><planeGeometry args={[c.w,Math.max(.6,c.clear)]}/><meshBasicMaterial color="#2f9d55" transparent opacity={.35}/></mesh>}
-       {on(i.id)&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#d9a441"/></mesh>}</group>})}
+       {on(i.id)&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#c62828"/></mesh>}</group>})}
      {!open&&n===0&&home.roof&&!SIGNATURE.some(s=>(s.roof||s.key==='porte')&&isOn(home,s))&&<group userData={{pick:{roof:true}}}><Verandah b={b} map={map}/></group>}
      {!open&&n===0&&home.roof&&v3.grills&&<Grills b={b}/>}
      {!open&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}><group userData={{pick:{roof:true}}}>{!['glass','mansard','villa'].includes(home.roofStyle)&&roofParts(b,home.court).map((r,k)=>{const Kind=home.roofStyle==='flat'?Flat:home.roofStyle==='gable'?Gable:Roof;return <Kind key={k} b={r} y={H} map={map}/>})}{home.roofStyle==='flat'&&home.terrace&&<Terrace b={roofParts(b,home.court)[0]} y={H} has={home.terrace}/>}</group></Spread>}

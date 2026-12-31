@@ -3,7 +3,7 @@ import {isOn} from './utils/signature.js'
 import {picture} from './utils/image.js'
 import {useState,useEffect,useRef} from 'react'
 import Picked from './components/Picked.jsx'
-import {partOf,usedBy,reveals} from './utils/pick.js'
+import {partOf,usedBy,reveals,litBy} from './utils/pick.js'
 import {camera,useView} from './store/useView.js'
 import {createRoot} from 'react-dom/client'
 import Plan from './components/2d/Plan.jsx'
@@ -42,7 +42,7 @@ function App(){
  const issues=[...new Set([0,1,s.level])].flatMap(n=>assess(onLevel(home,n),chair)), price=priceHome(home), rows=price.rows, item=home.items.find(i=>i.id===selected)
  const part=partOf(home,selected,s.part), costs=useRef(), partKey=part?`${selected}|${JSON.stringify(s.part)}`:''
  // Staff jump to the matching cost line, except while editing. Everyone sees the summary card.
- useEffect(()=>{if(!partKey||!staff||tab==='Edit'||s.part?.row)return;setTab('Quote');costs.current.closest('details').open=true
+ useEffect(()=>{if(!partKey||!staff||tab==='Edit'||s.part?.row||s.part?.ids||s.part?.show)return;setTab('Quote');costs.current.closest('details').open=true
   requestAnimationFrame(()=>costs.current?.querySelector('tr.hit')?.scrollIntoView({behavior:'smooth',block:'center'}))},[partKey])
  // A quotation line was clicked: open the house (or close it, for the roof) and show the 3D view.
  const locate=r=>{s.pick({row:r.key,name:r.name})
@@ -53,6 +53,15 @@ function App(){
   if(levels.length&&!levels.includes(s.level))useHome.setState({level:levels[0]})
   const layers=Object.fromEntries(u.items.map(i=>[CATALOG[i.type].layer,false]));useHome.setState({hidden:{...s.hidden,...layers}})
   if(innerWidth<=900)document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
+ // Design choices select their newly-created 3D items (or the roof for terrace options).
+ useEffect(()=>{const p=s.part;if(!p?.ids&&!p?.show)return
+  setCut(!!p.ids);setWalk(false);setBefore(false);if(show==='plan')setShow('split')
+  if(useView.getState().inside){useView.setState({inside:null});camera('reset')}
+  const found=litBy(home,p)?.items||[],levels=found.map(i=>i.level||0)
+  if(levels.length&&!levels.includes(useHome.getState().level))useHome.setState({level:levels[0]})
+  const layers=Object.fromEntries(found.map(i=>[CATALOG[i.type].layer,false]));useHome.setState(st=>({hidden:{...st.hidden,...layers}}))
+  if(innerWidth<=900)document.querySelector('.stage')?.scrollIntoView({behavior:'smooth'})
+ },[s.part])
  const open=h=>{if(!['walls','items','openings'].every(k=>Array.isArray(h[k]))||!h.items.every(i=>CATALOG[i.type])||!h.openings.every(o=>h.walls.some(w=>w.id===o.wall)))throw 0
   s.edit(()=>h)}
  const load=async e=>{try{open(JSON.parse(await e.target.files[0].text()))}catch{alert('That file is not a Home Studio project.')}}

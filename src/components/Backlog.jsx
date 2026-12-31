@@ -6,6 +6,7 @@ import {CATALOG} from '../catalog/items.js'
 import {CITIES} from '../utils/sun.js'
 import {LANGS} from '../utils/i18n.js'
 import {PRESETS,kitchen,terrace} from '../utils/presets.js'
+import {editAndShow} from '../utils/spotlight.js'
 import {indiaChecks} from '../utils/indiaChecks.js'
 import {viewLink} from '../utils/share.js'
 import {roomAt} from '../utils/rooms.js'
@@ -43,8 +44,8 @@ export default function Backlog(){
    {pick('Language',v.lang,lang=>setView({lang}),Object.entries(LANGS))}</div>
   <div className="bar">
    {pick('Preset','',name=>{if(name&&confirm('Replace the current design with this preset?'))edit(x=>({...x,walls:[],openings:[],court:null,height:3,...PRESETS[name]()}))},[['','Choose'],...Object.keys(PRESETS).map(k=>[k,k])])}
-   {pick('Kitchen layout','',k=>k&&edit(x=>kitchen(x,k)),[['','Choose'],['straight','Straight'],['l','L shape'],['u','U shape'],['parallel','Parallel']])}
-   <button onClick={()=>edit(terrace)}>Add terrace garden</button>
+   {pick('Kitchen layout','',k=>k&&editAndShow(x=>kitchen(x,k),'Kitchen layout'),[['','Choose'],['straight','Straight'],['l','L shape'],['u','U shape'],['parallel','Parallel']])}
+   <button onClick={()=>editAndShow(terrace,'Terrace garden')}>Add terrace garden</button>
    {pick('Wall thickness',home.thickness||.2,t=>edit(x=>({...x,thickness:+t})),[[.115,'115 mm'],[.15,'150 mm'],[.2,'200 mm'],[.23,'230 mm']])}
    <label><input type="checkbox" checked={!!home.chhajja} onChange={e=>edit(x=>({...x,chhajja:e.target.checked}))}/>Chhajja</label>
    <button onClick={centreCeiling}>Centre fans and lights</button>

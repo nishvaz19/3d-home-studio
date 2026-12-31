@@ -6,6 +6,7 @@ import {len} from './geometry.js'
 // Returns {name, keys, own}. own[key] is this component's share of a line's quantity.
 export function partOf(home,selected,part){
  if(part?.row)return {name:part.name,keys:[part.row],own:{}}
+ if(part?.ids)return {name:part.name,keys:part.keys||[],own:{}}
  const item=home.items.find(i=>i.id===selected)
  if(item){const c=CATALOG[item.type],point={Electrical:'wiring_point',Plumbing:'plumbing_point'}[c.layer]
   const own={[item.type]:1,...(point&&{[point]:1})};return {name:c.name,keys:Object.keys(own),own}}
@@ -36,3 +37,5 @@ export function reveals(home,key){
  if(/^(roof|parapet)$|^terrace_/.test(key)||SIGNATURE.some(s=>s.roof&&key==='sig_'+s.key))return false
  const u=usedBy(home,key);return u.items.length||u.walls.length||u.openings.length||u.floor?true:null
 }
+
+export const litBy=(home,part)=>part?.row?usedBy(home,part.row):part?.ids?{items:home.items.filter(i=>part.ids.includes(i.id)),walls:[],openings:[],floor:false}:null
