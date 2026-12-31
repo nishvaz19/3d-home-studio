@@ -18,3 +18,15 @@ Warranty: {{warranty}} from handover on workmanship and fittings. Appliance make
 Not included: land, government fees and deposits, and anything not listed in the bill. Any change after signing is priced and signed again before work starts. Structural, electrical and statutory approval must be confirmed by qualified professionals.
 
 For {{company}}`
+
+// Covering letter of the quotation PDF. Staff can edit it; the same {{field}} rules apply.
+export const QUOTE_TEMPLATE=`Dear {{name}},
+
+Thank you for the opportunity to quote for your home at {{address}}. This quotation {{number}}, dated {{date}}, is prepared from the latest design in 3D Home Studio, covering about {{area}} sq ft.
+
+Our price is {{total}} ({{totalWords}} Rupees only), including materials, delivery, labour, installation, design, project management, contingency and {{gst}}% GST.
+
+The following pages show your design, the itemised price and the payment stages. The price is valid until {{validUntil}}.
+
+With regards,
+{{company}}`

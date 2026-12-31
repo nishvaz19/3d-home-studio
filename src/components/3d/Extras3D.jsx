@@ -8,8 +8,9 @@ class Safe extends Component{state={bad:false};static getDerivedStateFromError()
 const Upload=({url})=><primitive object={useGLTF(url).scene} position={[2,0,19]}/>
 export default function Extras3D(){
  const gl=useThree(s=>s.gl), url=useStudio(s=>s.model)
- useEffect(()=>{if(!navigator.xr)return;gl.xr.enabled=true
-  const button=VRButton.createButton(gl);gl.domElement.parentElement.appendChild(button)
-  return ()=>button.remove()},[gl])
+ useEffect(()=>{let button,gone=false
+  // Without a headset the button only covers the zoom controls, so it is not added.
+  navigator.xr?.isSessionSupported?.('immersive-vr').then(ok=>{if(!ok||gone)return;gl.xr.enabled=true;button=VRButton.createButton(gl);gl.domElement.parentElement.appendChild(button)},()=>{})
+  return ()=>{gone=true;button?.remove()}},[gl])
  return url?<Safe key={url}><Suspense fallback={null}><Upload url={url}/></Suspense></Safe>:null
 }

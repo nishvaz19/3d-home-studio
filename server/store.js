@@ -8,11 +8,14 @@ export function fileStore(dir){
  const read=async(f,d)=>{try{return JSON.parse(await readFile(`${dir}/${f}`,'utf8'))}catch(e){if(e.code==='ENOENT')return d;throw e}}
  const write=async(f,v)=>{await mkdir(dir,{recursive:true});const t=`${dir}/${f}.${randomUUID()}`;await writeFile(t,JSON.stringify(v));await rename(t,`${dir}/${f}`)}
  const db=()=>read('users.json',{salt:randomBytes(16).toString('hex'),users:[]})
+ // One change at a time, or two requests read the same file and the second write drops the first.
+ let queue=Promise.resolve()
+ const lock=fn=>{const run=queue.then(fn);queue=run.catch(()=>{});return run}
  return {
-  salt:async()=>{const d=await db();await write('users.json',d);return d.salt},
+  salt:()=>lock(async()=>{const d=await db();await write('users.json',d);return d.salt}),
   users:async()=>(await db()).users,
-  addUser:async u=>{const d=await db();d.users.push(u);await write('users.json',d)},
-  removeUser:async id=>{const d=await db();d.users=d.users.filter(u=>u.id!==id);await write('users.json',d)},
+  addUser:u=>lock(async()=>{const d=await db();d.users.push(u);await write('users.json',d)}),
+  removeUser:id=>lock(async()=>{const d=await db();d.users=d.users.filter(u=>u.id!==id);await write('users.json',d)}),
   getProject:id=>read(`project-${id}.json`,null),
   putProject:(id,data)=>write(`project-${id}.json`,data)
  }

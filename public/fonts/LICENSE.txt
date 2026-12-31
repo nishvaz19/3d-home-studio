@@ -1,0 +1,2 @@
+quote-regular.ttf and quote-bold.ttf are subsets of DejaVu Sans, used in the quotation PDF.
+Licence: https://dejavu-fonts.github.io/License.html

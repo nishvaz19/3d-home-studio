@@ -63,7 +63,8 @@ export function bom({walls,items,openings,finish,floor},rates){
  return rows.map(([key,name,unit,q])=>{const qty=+q.toFixed(2),rate=rates[key]>0?+rates[key]:null
   return {key,name,unit,qty,rate,amount:rate&&+(qty*rate).toFixed(2)}})
 }
-export const toCSV=rows=>['Item,Unit,Quantity,Rate,Amount',...rows.map(r=>[r.name,r.unit,r.qty,r.rate??'Not priced',r.amount??'Not priced'].join(','))].join('\n')
+const csv=v=>{const s=String(v);return /[",\n]/.test(s)?`"${s.replaceAll('"','""')}"`:s}
+export const toCSV=rows=>['Item,Unit,Quantity,Rate,Amount',...rows.map(r=>[r.name,r.unit,r.qty,r.rate??'Not priced',r.amount??'Not priced'].map(csv).join(','))].join('\n')
 
 export const onLevel=(h,n)=>{const on=x=>(x.level||0)===n,walls=h.walls.filter(on),ids=new Set(walls.map(w=>w.id))
  return {...h,walls,items:h.items.filter(on),openings:h.openings.filter(o=>ids.has(o.wall))}}

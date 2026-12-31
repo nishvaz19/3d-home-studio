@@ -1,3 +1,4 @@
+import {VIEWS,photoPick} from '../../catalog/views.js'
 import {picture} from '../../utils/image.js'
 import {inside as roomRect} from '../../utils/furnish.js'
 import {useHome} from '../../store/useHome.js'
@@ -85,11 +86,28 @@ export function Flap({c,open}){
  useFrame(()=>{ref.current.rotation.x+=((open?-1.9:0)-ref.current.rotation.x)*.12})
  return <group ref={ref} position={[0,c.y+c.h/2,c.d/2+.02]}><mesh position-y={-c.h/2}><boxGeometry args={[c.w,c.h,.02]}/><meshStandardMaterial color={c.color}/></mesh></group>
 }
+// Stills for the quotation: two corners and a top view, drawn off the live scene with its own camera.
+function stills(gl,scene){
+ const b=bounds(useHome.getState().home.walls);if(!b)return []
+ const w=1400,h=900, old=gl.getSize(new THREE.Vector2()), ratio=gl.getPixelRatio(), cam=new THREE.PerspectiveCamera(40,w/h,.1,500)
+ const hidden=[];scene.traverse(o=>{if(o.userData.helper&&o.visible&&!o.geometry?.parameters?.width){o.visible=false;hidden.push(o)}})
+ const at=new THREE.Vector3((b.x1+b.x2)/2,1,(b.z1+b.z2)/2), far=(Math.hypot(b.x2-b.x1,b.z2-b.z1)/2+1.5)/Math.sin(cam.fov*Math.PI/360)*.78
+ try{gl.setPixelRatio(1);gl.setSize(w,h,false)
+  return [['Front view',[.55,.5,1]],['Rear corner view',[-.8,.65,-.9]],['View from above',[0,1,.02]]].map(([label,dir])=>{
+   cam.position.copy(at).add(new THREE.Vector3(...dir).setLength(far));cam.lookAt(at);gl.render(scene,cam)
+   return {label,w,h,src:gl.domElement.toDataURL('image/jpeg',.86)}})
+ }finally{hidden.forEach(o=>o.visible=true);gl.setPixelRatio(ratio);gl.setSize(old.x,old.y,false);}
+}
 export function Rig(){
  const cmd=useView(v=>v.cmd), {camera,controls,gl,scene}=useThree()
  const size=useThree(t=>t.size), box=useHome(h=>{const b=bounds(h.home.walls);return b?[b.x1,b.x2,b.z1,b.z2].join():''})
  // Frame the whole house: on a new size, a resized view (maximize) or Reset view.
  const seen=useRef(box)
+ const pick=useHome(h=>photoPick(h.home))
+ // Stand where the reference picture was taken; back off on narrow screens.
+ const photo=()=>{const b=bounds(useHome.getState().home.walls.filter(w=>!w.level));if(!controls||!b)return
+  const [eye,at]=VIEWS[pick](b);camera.fov=45;camera.updateProjectionMatrix();controls.target.set(...at)
+  camera.position.set(...eye).sub(controls.target).multiplyScalar(Math.max(1,1.5*size.height/size.width)).add(controls.target);controls.update()}
  // Step inside: stand near one corner of the room at eye height and look across it.
  const enter=()=>{const s=useHome.getState().home, name=useView.getState().inside, room=s.rooms?.find(r=>r.name===name&&!r.level), r=room&&roomRect(s.walls.filter(w=>!w.level),room);if(!r||!controls)return false
   const cx=(r.x1+r.x2)/2, cz=(r.z1+r.z2)/2
@@ -101,9 +119,10 @@ export function Rig(){
   const off=dir||camera.position.clone().sub(controls.target)
   controls.target.set((x1+x2)/2,1,(z1+z2)/2+1.3)
   camera.position.copy(controls.target).add(off.setLength((Math.hypot(x2-x1,z2-z1)/2+2.6)/Math.sin(Math.min(v,across))*.9));controls.update()}
- useEffect(()=>{if(box!==seen.current){seen.current=box;useView.setState({inside:''})}fit()},[box,controls,size.width,size.height])
+ useEffect(()=>{if(box!==seen.current){seen.current=box;useView.setState({inside:''})}if(pick&&!useView.getState().inside)photo();else fit()},[box,controls,size.width,size.height,pick])
  useEffect(()=>{
   if(!cmd)return
+  if(cmd.type==='shots'){cmd.done(stills(gl,scene));gl.render(scene,camera);return}
   if(cmd.type==='glb'){const hidden=[];scene.traverse(o=>{if(o.userData.helper&&o.visible){o.visible=false;hidden.push(o)}});const restore=()=>hidden.forEach(o=>o.visible=true)
    new GLTFExporter().parse(scene,out=>{restore();save('home.glb',URL.createObjectURL(new Blob([out])))},e=>{restore();alert('Export failed: '+e.message)},{binary:true,onlyVisible:true});return}
   if(cmd.type==='panorama')return void panorama(gl,scene) // IN-183

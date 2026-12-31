@@ -1,5 +1,6 @@
 import {extOf} from '../utils/image.js'
-import {useState} from 'react'
+import {useState,useEffect} from 'react'
+import {arMode,quickLook,webxr} from '../utils/ar.js'
 import * as THREE from 'three'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
 import {USDZExporter} from 'three/examples/jsm/exporters/USDZExporter.js'
@@ -24,7 +25,9 @@ function card(home){
  c.toBlob(b=>save(b,`home-summary.${extOf(b.type)}`,b.type),'image/webp',.9)
 }
 export default function Upgrades(){
- const s=useHome(),home=s.home,[open,setOpen]=useState(false)
+ const s=useHome(),home=s.home,[open,setOpen]=useState(false),[ar,setAr]=useState(''),[arNote,setNote]=useState('')
+ useEffect(()=>{if(open)arMode().then(setAr)},[open])
+ const inRoom=async()=>{setNote('');try{ar==='quicklook'?quickLook(await new USDZExporter().parseAsync(model(home))):await webxr(THREE,model(home))}catch(e){setNote('AR did not start: '+e.message)}}
  if(!open)return <button onClick={()=>setOpen(true)}>Upgrades and AR</button>
  const wall=home.walls.find(w=>w.id===s.selected),item=home.items.find(i=>i.id===s.selected),specs=home.specs||{}
  return <section className="prereno" aria-label="Upgrades and AR">
@@ -37,6 +40,8 @@ export default function Upgrades(){
   <h3>Checks</h3><ul>{layoutChecks(home).map((t,i)=><li key={i}>{t}</li>)}</ul>
   <h3>Share and AR</h3>
   <button onClick={()=>card(home)}>Download summary card</button>
+  {(ar==='quicklook'||ar==='webxr')&&<button onClick={inRoom}>View in your room</button>}
+  {ar==='none'&&<p>Camera view needs an AR-capable phone or tablet. You can still download the files.</p>}{arNote&&<p role="alert">{arNote}</p>}
   <button onClick={async()=>save(await new USDZExporter().parseAsync(model(home)),'home.usdz','model/vnd.usdz+zip')}>AR file for iPhone (USDZ)</button>
   <button onClick={async()=>save(await new GLTFExporter().parseAsync(model(home),{binary:true}),'home.glb','model/gltf-binary')}>3D file for Android (GLB)</button>
  </section>

@@ -1,3 +1,9 @@
+import {SIGNATURE} from '../../catalog/signature.js'
+import {atriumWalker} from '../../utils/atriumWalk.js'
+import {isOn} from '../../utils/signature.js'
+import Signature from './Signature.jsx'
+import {Sky} from '@react-three/drei'
+import {Gable,Flat,Terrace} from './Roofs.jsx'
 import Extras3D from './Extras3D.jsx'
 import Motion from './Motion.jsx'
 import Living from './Living.jsx'
@@ -41,16 +47,22 @@ function Verandah({b,map}){
 function Model({type,mat}){const {scene}=useGLTF(`/models/${type}.glb`,'/draco/');const copy=useMemo(()=>{const c=scene.clone();c.traverse(o=>{o.castShadow=true;if(o.isMesh&&MATERIALS[mat]){o.material=o.material.clone();const {color,...look}=MATERIALS[mat];Object.assign(o.material,look);if(color)o.material.color.set(color)}});return c},[scene,mat]);return <primitive object={copy}/>}
 function Walk({home}){
  const keys=useRef({}),camera=useThree(s=>s.camera)
- useEffect(()=>{camera.position.set(8,1.6,8);camera.lookAt(8,1.6,0)
+ const b=bounds(home.walls.filter(w=>!w.level)), hallOn=!!b&&SIGNATURE.some(s=>s.atrium&&isOn(home,s))
+ const hallKey=hallOn?[b.x1,b.x2,b.z1,b.z2].join():''
+ const hall=useMemo(()=>hallKey?atriumWalker(b):null,[hallKey]), feet=useRef(0)
+ useEffect(()=>{const [px,pz]=hall?hall.start:[8,8];feet.current=0;camera.position.set(px,1.6,pz);camera.lookAt(px,1.6,0)
   const k=e=>keys.current[e.code]=e.type==='keydown';addEventListener('keydown',k);addEventListener('keyup',k)
-  return()=>{removeEventListener('keydown',k);removeEventListener('keyup',k)}},[camera])
+  return()=>{removeEventListener('keydown',k);removeEventListener('keyup',k)}},[camera,hall])
  useFrame((_,dt)=>{const k=keys.current,f=!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown),r=!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft)
   if(!f&&!r)return
   const d=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),s=2.5*Math.min(dt,.05)
   const x=camera.position.x+(d.x*f-d.z*r)*s,z=camera.position.z+(d.z*f+d.x*r)*s
-  if(!blocked(onLevel(home,0),x,z))camera.position.set(x,1.6,z)})
+  if(hall){const y=hall.move(x,z,feet.current);if(y!==null){feet.current=y;camera.position.set(x,y+1.6,z)}}
+  else if(!blocked(onLevel(home,0),x,z))camera.position.set(x,1.6,z)})
  return <PointerLockControls/>
 }
+// A stable array: a new one on each render would undo panning and the photo angles.
+const AIM=[6,2,4.5]
 export default function Scene({sun,cutaway,walk,before}){
  const s=useHome(),home=before&&s.baseline||s.home,{level,selected,select,place}=s,[three,setThree]=useState(),[drag,setDrag]=useState(null)
  const v3=useView(), box=useRef(), [shown,setShown]=useState(true)
@@ -60,6 +72,8 @@ export default function Scene({sun,cutaway,walk,before}){
  const sunAt=v3.city?sunPosition(v3.city,v3.month,sun,home.north||0):null
  const mood=MOODS[v3.scene], map=useMemo(tiles,[]),a=(sun-6)/12*Math.PI,ground=new THREE.Plane(new THREE.Vector3(0,1,0),-level*H)
  const top=Math.max(0,...home.walls.map(w=>w.level||0)),open=cutaway&&!walk&&!v3.inside
+ // An atrium design stands in for the drawn rooms, except inside one. It can be walked.
+ const atrium=(walk||!v3.inside)&&SIGNATURE.some(s=>s.atrium&&isOn(home,s))
  const drop=e=>{e.preventDefault();const type=e.dataTransfer.getData('type');if(!CATALOG[type])return
   const r=three.gl.domElement.getBoundingClientRect(),p=new THREE.Vector3()
   three.raycaster.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),three.camera)
@@ -79,11 +93,12 @@ export default function Scene({sun,cutaway,walk,before}){
   {!walk&&<div className="viewpad">{[['in','+','Zoom closer'],['out','−','Zoom farther'],['left','⟲','Rotate view left'],['right','⟳','Rotate view right'],['top','Top','Look from above'],['reset','Fit','Fit house in view']].map(([k,t,l])=><button key={k} title={l} aria-label={l} onClick={()=>camera(k)}>{t}</button>)}</div>}
   <Canvas key={(walk?'walk':'orbit')+v3.low} shadows={!v3.low} dpr={v3.low?1:[1,1.5]} frameloop={shown?'always':'never'} camera={{position:[17,12,19],fov:walk?70:45}} gl={{preserveDrawingBuffer:true,antialias:!v3.low}} onCreated={t=>{if(import.meta.env.DEV)window.__t=t;setThree(t)}}>
    <Living home={home} outdoor={!walk&&!v3.inside}/>
+   {sun>=7&&sun<=17&&!mood&&<Sky distance={4000} sunPosition={[60,40,30]}/>}
    <color attach="background" key={v3.scene} args={[mood?.[0]||(sun<7||sun>17?'#8a86a8':'#dbe7ea')]}/>
    <hemisphereLight key={'h'+v3.scene} args={[mood?.[1]||'#fff','#b7a58c',mood?.[2]??.9]}/>
    <directionalLight castShadow position={sunAt||[6+Math.cos(a)*15,Math.sin(a)*15+1,12]} intensity={mood?.[3]??2} color={mood?.[1]||'#fff'} shadow-mapSize={[2048,2048]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15}/>
-   <mesh userData={{helper:true}} receiveShadow rotation-x={-Math.PI/2} position={[6,-.06,4.5]} onPointerMove={move}><planeGeometry args={[240,240]}/><meshStandardMaterial color="#c3cdb4"/></mesh>
-   {Array.from({length:top+1},(_,n)=>n).filter(n=>!open||n<=level).map(n=>{const h=onLevel(home,n),b=bounds(h.walls);if(!b)return null
+   <mesh userData={{helper:true}} receiveShadow rotation-x={-Math.PI/2} position={[6,-.06,4.5]} onPointerMove={move}><planeGeometry args={[240,240]}/><meshStandardMaterial color="#8fac6a"/></mesh>
+   {Array.from({length:top+1},(_,n)=>n).filter(n=>!atrium&&(!open||n<=level)).map(n=>{const h=onLevel(home,n),b=bounds(h.walls);if(!b)return null
     return <Spread key={n} y={n*H+(v3.explode&&!walk?n*2.5:0)}>
      <mesh receiveShadow rotation-x={-Math.PI/2} position={[(b.x1+b.x2)/2,0,(b.z1+b.z2)/2]} onPointerMove={move}><planeGeometry args={[b.x2-b.x1,b.z2-b.z1]}/><Floor name={home.floor} color={FLOORS[home.floor]||'#c9c0b4'} w={b.x2-b.x1} d={b.z2-b.z1}/></mesh>
      {h.walls.map(w=>{const L=len(w),wh=open&&n===level?1.2:w.double&&!n?H*2:H,cuts=h.openings.filter(o=>o.wall===w.id)
@@ -97,14 +112,15 @@ export default function Scene({sun,cutaway,walk,before}){
        <Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Motion type={i.type} open={selected===i.id}><Model type={i.type} mat={i.mat}/></Motion></Suspense>{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
        {selected===i.id&&v3.guides&&!c.layer&&<mesh userData={{helper:true}} position={[0,.015,c.d/2+Math.max(.6,c.clear)/2]} rotation-x={-Math.PI/2}><planeGeometry args={[c.w,Math.max(.6,c.clear)]}/><meshBasicMaterial color="#2f9d55" transparent opacity={.35}/></mesh>}
        {selected===i.id&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#d9a441"/></mesh>}</group>})}
-     {!open&&n===0&&home.roof&&<Verandah b={b} map={map}/>}
+     {!open&&n===0&&home.roof&&!SIGNATURE.some(s=>(s.roof||s.key==='porte')&&isOn(home,s))&&<Verandah b={b} map={map}/>}
      {!open&&n===0&&home.roof&&v3.grills&&<Grills b={b}/>}
-     {!open&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}>{roofParts(b,home.court).map((r,k)=><Roof key={k} b={r} y={H} map={map}/>)}</Spread>}
+     {!open&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}>{!['glass','mansard','villa'].includes(home.roofStyle)&&roofParts(b,home.court).map((r,k)=>{const Kind=home.roofStyle==='flat'?Flat:home.roofStyle==='gable'?Gable:Roof;return <Kind key={k} b={r} y={H} map={map}/>})}{home.roofStyle==='flat'&&home.terrace&&<Terrace b={roofParts(b,home.court)[0]} y={H} has={home.terrace}/>}</Spread>}
     </Spread>})}
    {v3.scene==='Diwali festival'&&[[1,1],[11,1],[1,8],[11,8],[6,10]].map(([x,z])=><pointLight key={x+'-'+z} position={[x,1.4,z]} color="#ffb020" intensity={6} distance={6}/>)}
    <Extras3D/>
+   <Signature home={home} inside={v3.inside}/>
    <Compass north={home.north}/>
    <Rig/>
-   {walk?<Walk home={home}/>:<OrbitControls autoRotate={!!home.wizard?.drone} autoRotateSpeed={.8} makeDefault enabled={!drag} target={[6,2,4.5]} maxPolarAngle={1.5}/>}
+   {walk?<Walk home={home}/>:<OrbitControls autoRotate={!!home.wizard?.drone} autoRotateSpeed={.8} makeDefault enabled={!drag} target={AIM} maxPolarAngle={1.5}/>}
   </Canvas></div>
 }

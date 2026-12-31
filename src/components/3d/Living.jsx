@@ -1,3 +1,5 @@
+import {SIGNATURE} from '../../catalog/signature.js'
+import {isOn} from '../../utils/signature.js'
 import {useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {bounds} from '../../utils/geometry.js'
@@ -18,7 +20,9 @@ function Party({x,z}){
 export default function Living({home,outdoor}){
  const {lights,gate,garage}=useView(), b=bounds(home.walls.filter(w=>!w.level)), has=home.wizard?.chosen||{}
  if(!b)return null
- const mid=(b.x1+b.x2)/2, front=b.z2+3.5, gx=b.x2+2.2, gz=b.z2-2.5
+ const mid=(b.x1+b.x2)/2, styled=SIGNATURE.some(s=>(s.roof||s.key==='porte')&&isOn(home,s)),
+   // The compound wall steps back so porticos and the drive-through stand inside it.
+   front=b.z2+(home.signature?.includes('porte')?9:styled?8:3.5), gx=b.x2+(home.signature?.includes('terracotta')&&home.roofStyle==='villa'?3.9:2.2), gz=b.z2-2.5
  const leaf=side=><Swing open={gate} to={side*1.6} axis={['rotation','y']} position={[mid-side*1.6,0,front]}>
   <Box at={[side*.8,1.15,0]} size={[1.55,.08,.06]} color="#2b211d"/><Box at={[side*.8,.2,0]} size={[1.55,.08,.06]} color="#2b211d"/>
   {[.1,.35,.6,.85,1.1,1.35,1.55].map(x=><Box key={x} at={[side*x,.68,0]} size={[.05,1.1,.05]} color="#2b211d"/>)}</Swing>
@@ -31,8 +35,8 @@ export default function Living({home,outdoor}){
    {has.Porch&&<>
     <Box at={[gx,.02,(gz+2.2+front+1.5)/2]} size={[3.2,.04,front+1.5-gz-2.2]} color="#8d8a84"/>
     <Box at={[mid,.03,(b.z2+front)/2]} size={[1.5,.05,front-b.z2]} color="#d9cbb4"/>
-    <Box at={[mid,2.75,b.z2+.85]} size={[3.4,.14,1.8]} color="#8b4a32"/>
-    {[-1.55,1.55].map(x=><Box key={x} at={[mid+x,1.35,b.z2+1.6]} size={[.18,2.7,.18]} color="#f1ead8"/>)}</>}
+    {!styled&&<Box at={[mid,2.75,b.z2+.85]} size={[3.4,.14,1.8]} color="#8b4a32"/>}
+    {!styled&&[-1.55,1.55].map(x=><Box key={x} at={[mid+x,1.35,b.z2+1.6]} size={[.18,2.7,.18]} color="#f1ead8"/>)}</>}
    {has.GateLights&&[-1.7,1.7].map(x=><group key={x} position={[mid+x,1.68,front]}>
     <mesh><sphereGeometry args={[.16,16,12]}/><meshBasicMaterial color="#ffe6a3"/></mesh><pointLight color="#ffc978" intensity={6} distance={5} decay={1.6}/></group>)}
    {has.Garden&&<>

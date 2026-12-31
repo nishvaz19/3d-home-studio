@@ -1,15 +1,16 @@
 // The ONE price source. The wizard, the 3D price bar, the bill and every document call priceHome().
 // The rates are placeholders, not market quotations. Staff can override any rate in the materials table.
+import {SIGNATURE} from '../catalog/signature.js'
 import {CRIBS} from '../catalog/cribs.js'
 import {CATALOG} from '../catalog/items.js'
 import {PR,relevant} from '../catalog/prereno.js'
 import {SPECS,doubleArea} from './upgrades.js'
-import {bom,bounds} from './geometry.js'
+import {bom,bounds,setH,setT,H,T} from './geometry.js'
 
 export const FEES={design:5,contingency:5,gst:18}
 export const WARRANTY_YEARS=1
 // Installed rates (material, delivery, labour and fitting), rupees per unit.
-const BASE={masonry:1500,roof:1800,skirting:180,door_hardware:2500,window_grill:2200,wiring_point:900,plumbing_point:1800,door:18000,window:12000,
+const BASE={parapet:1400,terrace_garden:2600,terrace_pergola:65000,terrace_solar:180000,terrace_tank:18000,masonry:1500,roof:1800,skirting:180,door_hardware:2500,window_grill:2200,wiring_point:900,plumbing_point:1800,door:18000,window:12000,
  foundation:4500,structure:5500,services:1200,site:250,approvals:25000,
  door_teak:45000,door_carved:22000,door_jaali:15000,door_panelled:8000,door_mesh:9000,door_grill:28000,brass_strip:2500,threshold_step:3500,
  bed:35000,sofa:40000,table:25000,wardrobe:45000,counter:30000,fridge:32000,wc:9000,basin:6000,desk:14000,
@@ -20,6 +21,7 @@ const BASE={masonry:1500,roof:1800,skirting:180,door_hardware:2500,window_grill:
  glass_slider:42000,mezzanine:85000,skylight:24000,powder_room:65000,stilt_bay:55000,french_window:26000,safety_door:30000,smart_lock:14000}
 const AREA={'floor-kota':900,'floor-wood':2600,'floor-tile':950,'floor-terrazzo':1800,'floor-chettinad':1700,'floor-athangudi_tile':1900,'floor-makrana_white':3200,'floor-jaisalmer':1300,'floor-anti_skid_tile':1000,'floor-teak_plank':4200}
 for(const c of CRIBS)BASE[c[0]]=c[3]
+for(const s of SIGNATURE)BASE['sig_'+s.key]=s.rate
 export function rateFor(key){
  if(key==='false_ceiling')return 1200
  if(SPECS[key])return SPECS[key].rate
@@ -33,7 +35,12 @@ export function rateFor(key){
  return Math.round((3500+c.w*c.d*c.h*9000)/100)*100
 }
 const WORKS={foundation:['Foundation and plinth','m²'],structure:['RCC frame and slabs','m²'],services:['Water, drainage and power backbone','m²'],site:['Site transport, safety and clean-up','m²'],approvals:['Drawings and approval paperwork (government fees extra)','job']}
+// Quantities depend on wall height and thickness: always use this home's own, not the last one drawn.
 export function priceHome(home){
+ const h=H,t=T;setH(home.height||3);setT(home.thickness||.2)
+ try{return price(home)}finally{setH(h);setT(t)}
+}
+function price(home){
  const own=home.biz?.rates||{}, ground=bounds(home.walls.filter(w=>!w.level)), c=home.court
  const floors=[0,1].map(n=>bounds(home.walls.filter(w=>(w.level||0)===n))).map(b=>b?(b.x2-b.x1)*(b.z2-b.z1):0)
  const open=c?(c.x2-c.x1)*(c.z2-c.z1):0, plan=floors[0]+floors[1]
@@ -46,6 +53,13 @@ export function priceHome(home){
  const pre=home.prereno
  if(pre)for(const x of relevant(pre.has||{}))if(pre.checks?.[x.code]?.s==='fix')add(x.code,`Repair: ${x.title}`,x.unit,pre.checks[x.code].q)
  for(const [k,x] of Object.entries(SPECS))add(k,x.name,x.unit,+home.specs?.[k]||0)
+ if(home.roof&&home.roofStyle==='flat'&&home.walls.length){
+  const xs=home.walls.flatMap(w=>[w.x1,w.x2]),zs=home.walls.flatMap(w=>[w.z1,w.z2]),w=Math.max(...xs)-Math.min(...xs),d=Math.max(...zs)-Math.min(...zs),t=home.terrace||{}
+  add('parapet','Terrace parapet','m',+(2*(w+d)).toFixed(2))
+  if(t.garden)add('terrace_garden','Terrace garden and waterproofing','m²',+(w*d*.35).toFixed(2))
+  for(const [k,n] of [['pergola','Pergola'],['solar','Solar panels, 3 kW'],['tank','Overhead water tank']])if(t[k])add('terrace_'+k,n,'no',1)
+ }
+ for(const s of SIGNATURE)if(home.signature?.includes(s.key)&&(!s.roof||home.roofStyle===s.roof))add('sig_'+s.key,s.name,'no',1)
  if(home.falseCeiling)add('false_ceiling','Gypsum false ceiling','m²',floors[0])
  add('double_height','Double-height wall masonry','m²',doubleArea(home))
  const lines=rows.map(r=>{const rate=own[r.key]>0?+own[r.key]:rateFor(r.key);return {...r,rate,amount:Math.round(r.qty*rate)}})

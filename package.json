@@ -10,9 +10,9 @@
     "api": "node server/api.js",
     "build": "npm run models && vite build",
     "build:local": "npm run models && VITE_DATA_MODE=local vite build",
-    "test": "node --test --test-timeout=50000 tests/*.test.js",
+    "test": "node --test --test-timeout=45000 tests/*.test.js",
     "test:e2e": "npm run models && playwright test",
-    "test:coverage": "node --test --test-timeout=50000 --experimental-test-coverage --enable-source-maps --test-coverage-exclude='tests/**' --test-coverage-exclude='node_modules/**' --test-coverage-exclude='src/components/3d/**' --test-coverage-exclude='src/main.jsx' --test-coverage-lines=90 tests/*.test.js"
+    "test:coverage": "node --test --test-timeout=45000 --experimental-test-coverage --enable-source-maps --test-coverage-exclude='tests/**' --test-coverage-exclude='node_modules/**' --test-coverage-exclude='src/components/3d/**' --test-coverage-exclude='src/main.jsx' --test-coverage-lines=90 tests/*.test.js"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",
@@ -22,6 +22,8 @@
     "@react-three/drei": "^10.0.0",
     "@react-three/fiber": "^9.0.0",
     "draco3dgltf": "^1.5.9",
+    "jspdf": "^3.0.4",
+    "jspdf-autotable": "^5.0.9",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",

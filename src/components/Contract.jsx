@@ -5,6 +5,7 @@ import {useHome} from '../store/useHome.js'
 import {priceHome,inr,FEES,WARRANTY_YEARS} from '../utils/pricing.js'
 import {schedule,PHASES,today,words} from '../utils/payment.js'
 import {merge,TEMPLATE} from '../utils/merge.js'
+import QuotePDF from './QuotePDF.jsx'
 
 function Sign({label,value,onChange}){
  const ref=useRef(), down=useRef(false)
@@ -42,6 +43,7 @@ export default function Contract(){
  const sum=[['Items and works',price.subtotal],['Discount',-price.discount],[`Design and project management ${FEES.design}%`,price.design],[`Contingency ${FEES.contingency}%`,price.contingency],[`GST ${FEES.gst}%`,price.gst]].filter(x=>x[1])
  const bill=doc?.bill, stage=bill?pay[bill-1]:null, paid=k.paid||{}
  return <section>
+  <div><h2>Your quotation</h2><QuotePDF/></div>
   <div><h2>Sign-off and payment</h2>
    <p>{field('name','Customer name')} {field('address','Site address')} {field('company','Contractor name')} {field('gstin','Contractor GSTIN')} <label>Work starts <input type="date" value={start} onChange={e=>e.target.value&&set({start:e.target.value})}/></label></p>
    <table><tbody>{pay.map(p=><tr key={p.no}><td>{p.no}. {p.stage}</td><td>{p.due}</td><td>25% {inr(p.amount)}</td>

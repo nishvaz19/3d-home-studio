@@ -10,6 +10,8 @@ import {luxury,PRICED} from '../utils/luxury.js'
 import Cribs from './Cribs.jsx'
 import {cribs} from '../utils/cribs.js'
 import Studio from './Studio.jsx'
+import {STYLES,EXTRAS,setStyle,toggleExtra} from '../utils/roof.js'
+import Designs from './Designs.jsx'
 import Contract from './Contract.jsx'
 
 const ABOUT={'1 BHK':'Couples and singles','2 BHK':'Small families','3 BHK':'Room to grow',Mansion:'10 big rooms for Cribs mode',
@@ -50,6 +52,10 @@ export default function Wizard({steps=QUICK,review=true}){
       let {home:next,missed:none}=luxury(home,k,!on);if(k==='Fridge'&&on&&chosen.Furniture)next=furnish(next)
       const delta=priceHome(next).total-total, full=!on&&none.length>0&&delta===0
       return <button key={k} aria-pressed={on} disabled={full} onClick={()=>edit(()=>({...next,wizard:{...next.wizard,chosen:{...chosen,[k]:!on},missed:{...next.wizard?.missed,[k]:on?[]:none}}}))}>{on?'✓ ':''}{label}<small>{full?'No space in this home':delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}</fieldset>}
+    {steps===QUICK&&home.walls.length>0&&<Designs home={home} edit={edit}/>}
+    {steps===QUICK&&home.walls.length>0&&<fieldset className="luxury"><legend>Roof and terrace</legend>
+     {[...Object.entries(STYLES).map(([k,label])=>[k,label,home.roof&&(home.roofStyle||'hip')===k,setStyle(home,k)]),...Object.entries(EXTRAS).map(([k,label])=>[k,label,home.roofStyle==='flat'&&!!home.terrace?.[k],toggleExtra(home,k)])].map(([k,label,on,next])=>{const delta=priceHome(next).total-total
+      return <button key={k} aria-pressed={!!on} onClick={()=>edit(()=>next)}>{on?'✓ ':''}{label}<small>{delta?`${delta>0?'+':'−'}${inr(Math.abs(delta))}`:'No price change'}</small></button>})}</fieldset>}
     {steps===QUICK&&home.walls.length>0&&<Cribs home={home} edit={edit}/>}
     {steps===QUICK&&home.walls.length>0&&<Studio home={home} edit={edit}/>}
     {missed.length>0&&<p role="alert">No room for: {missed.map(t=>CATALOG[t].name).join(', ')}. Not added and not charged.</p>}

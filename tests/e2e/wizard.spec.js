@@ -22,15 +22,15 @@ const pick=async(page,name)=>{
 }
 const step=(page,n)=>page.locator('.story:visible button').nth(n).click()
 const CHOICES=[['1 BHK','2 BHK','3 BHK'],['Warm','Classic','Elegant'],['Straight','L shape','U shape']]
-test('all 9 choices select and redraw the live 3D model',async({page})=>{
- test.setTimeout(240_000)
+// One test per step keeps each within the 45s limit.
+for(const [i,names] of CHOICES.entries())
+test(`step ${i+1} choices select and redraw the live 3D model`,async({page})=>{
  await signIn(page)
- for(const [i,names] of CHOICES.entries()){
-  await step(page,i)
-  for(const [j,name] of names.entries()){
-   expect(await pick(page,name),`${name} redraws 3D`).toBe(true)
-   await shot(page,`${i+1}${'abc'[j]}-${name.replace(' ','-')}`)
-  }
+ await step(page,i)
+ await pick(page,names[2]) // start elsewhere, so the first choice checked really changes the view
+ for(const [j,name] of names.entries()){
+  expect(await pick(page,name),`${name} redraws 3D`).toBe(true)
+  await shot(page,`${i+1}${'abc'[j]}-${name.replace(' ','-')}`)
  }
 })
 test('the view maximizes and restores',async({page})=>{

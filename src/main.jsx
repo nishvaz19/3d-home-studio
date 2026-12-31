@@ -1,3 +1,5 @@
+import {SIGNATURE} from './catalog/signature.js'
+import {isOn} from './utils/signature.js'
 import {picture} from './utils/image.js'
 import {useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -21,12 +23,16 @@ import Rooms from './components/Rooms.jsx'
 import Gate from './components/Gate.jsx'
 import {api,useSession,LOCAL} from './utils/session.js'
 import Business from './components/Business.jsx'
+import QuotePDF from './components/QuotePDF.jsx'
 const save=(name,href)=>Object.assign(document.createElement('a'),{download:name,href}).click()
 const file=(name,text)=>save(name,URL.createObjectURL(new Blob([text])))
 function App(){
  const t_=useT()
  const staff=useSession(x=>x.user?.role!=='customer'), s=useHome(), {home,selected}=s
  const [tool,setTool]=useState('select'),[sun,setSun]=useState(10),[cutaway,setCut]=useState(true),[chair,setChair]=useState(false),view=useState({zoom:1,find:'',dims:true,labels:true}),[walk,setWalk]=useState(false),[before,setBefore]=useState(false),[note,setNote]=useState(''),[tab,setTab]=useState('Design'),[show,setShow]=useState('split'),[max,setMax]=useState(false)
+ // A roof or home style is only visible with full walls, so picking one turns the cutaway off.
+ const styled=useHome(s=>SIGNATURE.find(x=>(x.roof||x.key==='porte')&&isOn(s.home,x))?.key)
+ useEffect(()=>{if(styled)setCut(false)},[styled])
  useEffect(()=>{const esc=e=>e.key==='Escape'&&setMax(false);addEventListener('keydown',esc);return ()=>removeEventListener('keydown',esc)},[])
  const rates=home.biz?.rates||{}, setRates=v=>useHome.setState(st=>({home:{...st.home,biz:{...st.home.biz,rates:v}}})), [v]=view
  setH(home.height||3);setT(home.thickness||.2)
@@ -39,7 +45,7 @@ function App(){
   if(!put){const h=await r.json();if(!h)return setNote(LOCAL?'Nothing saved in this browser yet.':'Nothing saved on the server yet.');open(h)}
   setNote(LOCAL?(put?'Saved in this browser.':'Loaded from this browser.'):put?'Saved to server.':'Loaded from server.')}catch{setNote(LOCAL?'Could not use browser storage.':'Server request failed. Check that the API is running.')}}
  const pick=(key,options)=><label>{key}<select value={home[key]} onChange={e=>s.edit(h=>({...h,[key]:e.target.value}))}>{Object.keys(options).map(o=><option key={o}>{o}</option>)}</select></label>
- const group=(title,body,open)=><details className="group" open={open}><summary>{title}</summary>{body}</details>
+ const group=(title,body,open)=><details className="group" open={open}><summary>{t_(title)}</summary>{body}</details>
  const tabs=['Design','Edit','Tools',...(staff?['Quote']:[])]
  return <div className="studio">
   <header className="top"><h1>3D Home Studio</h1>
@@ -76,7 +82,7 @@ function App(){
       <button onClick={()=>useHome.setState({baseline:home})}>Set as existing house</button>
       <label><input type="checkbox" disabled={!s.baseline} checked={before} onChange={e=>setBefore(e.target.checked)}/>Show existing in 3D</label>
       <label><input type="checkbox" checked={chair} onChange={e=>setChair(e.target.checked)}/>Wheelchair user</label></div>)}
-     {group(`Comfort checks (${issues.length})`,<section><div><h2>Comfort checks</h2>
+     {group(`${t_('Comfort checks')} (${issues.length})`,<section><div><h2>Comfort checks</h2>
     <p>Indicative only. Accessibility and structural changes need professional review.</p>
     {issues.length?issues.map((x,n)=><button className={x.level} key={n} onClick={()=>s.select(x.id)}>{x.level}: {x.text}</button>):<p>No problems found by these checks.</p>}</div></section>)}
     </div>
@@ -88,6 +94,7 @@ function App(){
      {group('Inspection, upgrades and AR',<div className="bar"><PreReno/><Upgrades/></div>)}
     </div>
     {staff&&<div className="pane" hidden={tab!=='Quote'}>
+     {group('Quotation document',<QuotePDF/>,true)}
      {group('Materials and cost',<section>{staff&&<div><h2>Materials and cost</h2>
     <button onClick={()=>setRates({})}>Reset to price book</button>
     <button onClick={()=>file('bom.csv',toCSV(rows))}>Export CSV</button>

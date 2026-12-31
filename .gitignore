@@ -8,3 +8,5 @@ dist-local
 test-results
 playwright-report
 test-reports
+
+.e2e-state

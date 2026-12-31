@@ -12,11 +12,14 @@ export default function PreReno(){
  const list=relevant(p.has),done=list.filter(x=>p.checks[x.code]?.s).length
  const fix=list.filter(x=>p.checks[x.code]?.s==='fix'),blocking=fix.filter(x=>x.flags.includes('c'))
  const rate=x=>home.biz?.rates?.[x.code]>0?+home.biz.rates[x.code]:rateFor(x.code)
- const amount=x=>Math.round(rate(x)*p.checks[x.code].q)
+ // Amounts come from the bill's own lines, so the panel and the quotation always agree.
+ const bill=priceHome(home), billed=Object.fromEntries(bill.rows.map(r=>[r.key,r.amount]))
+ const amount=x=>billed[x.code]||0, unbilled=fix.filter(x=>!(x.code in billed))
+ const added=bill.total-priceHome({...home,prereno:undefined}).total
  const repairs=fix.reduce((n,x)=>n+amount(x),0)
  const critical=blocking.reduce((n,x)=>n+amount(x),0)
  const stamp=JSON.stringify(fix.map(x=>[x.code,p.checks[x.code].q,rate(x)])),approved=p.approval?.stamp===stamp
- const message=`Pre-renovation repairs: ${fix.length} items, ${inr(repairs)}. Before woodwork: ${inr(critical)}. Bill total: ${inr(priceHome(home).total)}.`
+ const message=`Pre-renovation repairs: ${fix.length} items, ${inr(repairs)}. Before woodwork: ${inr(critical)}. Bill total: ${inr(bill.total)}.`
  return <section className="prereno" aria-label="Pre-renovation inspection">
   <header><b>Pre-renovation inspection</b> {['Home','Checks','Budget'].map((t,i)=><button key={t} aria-pressed={step===i} onClick={()=>setStep(i)}>{i+1}. {t}</button>)}<button onClick={()=>setOpen(false)}>Close</button></header>
   {step===0&&<div>
@@ -28,14 +31,16 @@ export default function PreReno(){
    {list.filter(x=>x.cat===cat).map(x=>{const c=p.checks[x.code];return <div key={x.code} data-code={x.code}>
     <span>{x.code} {x.title}{x.flags.includes('c')&&' · before woodwork'}{x.flags.includes('p')&&' · licensed pro'}</span>
     <select aria-label={x.code+' result'} value={c?.s||''} onChange={e=>set(x,{s:e.target.value})}><option value="">Not checked</option><option value="ok">OK</option><option value="fix">Needs repair</option><option value="na">Not applicable</option></select>
-    {c?.s==='fix'&&<label><input aria-label={x.code+' quantity'} type="number" min="0" value={c.q} onChange={e=>set(x,{q:Math.max(0,+e.target.value||0)})}/>{x.unit} × {inr(rate(x))}</label>}
+    {c?.s==='fix'&&<label><input aria-label={x.code+' quantity'} type="number" min="0" max="9999" value={c.q} onChange={e=>set(x,{q:Math.min(9999,Math.max(0,+e.target.value||0))})}/>{x.unit} × {inr(rate(x))}</label>}
    </div>})}</div>}
   {step===2&&<div>
    {blocking.length>0&&<p role="alert">{blocking.length} repairs must finish before woodwork.</p>}
    {done<list.length&&<p>{list.length-done} checks are still open, so this budget is incomplete.</p>}
+   {unbilled.length>0&&<p role="alert">{unbilled.length} repairs have no quantity and are not billed.</p>}
    <table><tbody>{fix.map(x=><tr key={x.code}><td>{x.code} {PR[x.code].title}</td><td>{p.checks[x.code].q} {x.unit}</td><td>{inr(amount(x))}</td></tr>)}</tbody></table>
    <p>Repairs {inr(repairs)} (before {FEES.design}% design, {FEES.contingency}% contingency and {FEES.gst}% GST)</p>
-   <p><b>Bill total including repairs {inr(priceHome(home).total)}</b></p>
+   <p>Added to bill with fees and GST: {inr(added)}</p>
+   <p><b>Bill total including repairs {inr(bill.total)}</b></p>
    <p>Phase 1, before woodwork: {inr(critical)}. Phase 2, other repairs: {inr(repairs-critical)}.</p>
    {approved?<p>Approved by {p.approval.name} on {p.approval.date}.</p>:<>
     {p.approval&&<p role="alert">Repairs or rates changed after approval. Approve again.</p>}

@@ -31,7 +31,7 @@ for(const file of files)test('operates '+file,{timeout:40000},async()=>{
  const parts=Object.values(mod).filter(x=>typeof x==='function')
  // Cribs and Studio take the live home as props, as the wizard passes it.
  const Live=({C})=>{const home=useHome(s=>s.home),edit=useHome(s=>s.edit);return React.createElement(C,{...props,home,edit})}
- await React.act(async()=>root.render(parts.map((C,i)=>/^(Cribs|Studio)/.test(file)?React.createElement(Live,{C,key:i}):React.createElement(C,{...props,key:i}))))
+ await React.act(async()=>root.render(parts.map((C,i)=>/^(Cribs|Studio|Designs)/.test(file)?React.createElement(Live,{C,key:i}):React.createElement(C,{...props,key:i}))))
  const {sample}=await import('../src/catalog/sample.js')
  const s=useHome.getState(),wall=s.home.walls[0],item=s.home.items[0]
  for(const selected of [item?.id,wall?.id])await React.act(async()=>useHome.setState({selected}))

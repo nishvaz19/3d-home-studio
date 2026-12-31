@@ -20,7 +20,8 @@ export function createApp(store,{admin,trustProxy=false}={}){
     const code=String(body?.code), h=/^\d{6}$/.test(code)&&hash(code)
     const user=h&&(code===admin?{id:'admin',name:'Admin',role:'admin'}:(await store.users()).find(u=>u.hash===h))
     if(!user)return send(401,{error:'Wrong code.'})
-    fails.delete(ip);const token=randomBytes(24).toString('hex'), {id,name,role}=user
+    f.n-- // only wrong codes count; a good sign-in does not clear earlier guesses
+    const token=randomBytes(24).toString('hex'), {id,name,role}=user
     sessions.set(token,{id,name,role,until:now+288e5});return send(200,{token,id,name,role})
    }
    const me=sessions.get(req.headers.authorization?.slice(7))
@@ -49,7 +50,11 @@ export function createApp(store,{admin,trustProxy=false}={}){
     return send(200,old)}
    if(req.method!=='PUT')return send(405)
    if(!['walls','items','openings'].every(k=>Array.isArray(body?.[k])))return send(400,{error:'Not a project'})
-   if(me.role==='customer')body.biz=old?.biz
+   if(me.role==='customer'){ // prices, the contractor's side of the agreement and receipts are staff-only
+    body.biz=old?.biz
+    const c={...body.contract}
+    for(const k of ['companySign','paid','company','gstin','template','quoteTemplate']){delete c[k];if(old?.contract?.[k]!==undefined)c[k]=old.contract[k]}
+    body.contract=c}
    await store.putProject(id,body);send(200,{saved:true})
   }catch(e){console.error(e);send(500,{error:'Server error'})}
  })
