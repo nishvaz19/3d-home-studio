@@ -12,3 +12,11 @@ test('openings are deducted and missing rates stay unpriced',()=>{
 import {onLevel,blocked} from '../src/utils/geometry.js'
 test('floors are kept apart',()=>assert.equal(onLevel({walls,openings:[],items:[{level:1}]},0).items.length,0))
 test('walls stop the walker',()=>assert.ok(blocked({walls,openings:[]},2,0)))
+
+const {assess:doorAssess}=await import('../src/utils/geometry.js')
+const {sample:doorSample}=await import('../src/catalog/sample.js')
+test('furniture in front of a door is flagged, and the starter house is not',()=>{
+ const blocked=h=>doorAssess(h).filter(i=>/blocks the door/.test(i.text))
+ assert.equal(blocked(doorSample).length,0)
+ assert.match(blocked({...doorSample,items:[{id:'x',type:'table',x:7.2,z:8.3,rot:0}]})[0].text,/door on wall s/)
+})

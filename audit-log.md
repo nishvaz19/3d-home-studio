@@ -24,3 +24,5 @@ Engineering coordination pass across roof geometry/drainage, MEP room topology a
 ## Open engineering limits
 
 The new calculations are preliminary coordination aids, not certified structural, geotechnical, electrical, hydraulic, survey or code-compliance design. Roof junctions are coordination geometry and detail records, not fabrication-ready flashing solids or verified gutter/downpipe hydraulics. MEP sizing omits installation-specific derating, fault protection, full voltage-drop and hydraulic network pressure-loss checks. Foundation inputs do not calculate load paths, settlement or reinforcement. Survey transforms depend on verified control and datums. Bid ranking is not contractor due diligence or an automatic award recommendation.
+
+Checkpoint 26: automated 75/75 pass; checklist 3 Pass, 14 Partial; owner reports Codespaces and phone tests passed on checkpoint 23.

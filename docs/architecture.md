@@ -83,3 +83,6 @@ Carried results are not proof for a release. Rules and priorities: `CLAUDE.md`.
 Critical carried chunks (api, services) come before low-risk pending ones (catalogue adds): `./run-all.sh golden only "api" "services" "visual.spec.js 2/" "visual.spec.js 3/"`
 
 After the critical chunks, take catalogue chunks with electrical, structural or water items first: `./run-all.sh golden only "visual.spec.js 4/" "partial2.spec.js 11/" "partial2.spec.js 12/" "regional.spec.js 13/"`
+
+### New feature routine
+New feature: write its spec (sign in first), then `bash scripts/feature-check.sh <spec> ["chunk" ...]`. It runs unit, build, the new spec and 4 critical chunks (default: propagation, api, services, wizard step 1). About 4 minutes; run it in your own terminal. Carried chunks are unverified until the release-day full run.

@@ -94,3 +94,7 @@ The 250-scenario feature checklist is an acceptance specification, not implement
 - After the critical chunks, take catalogue chunks with electrical, structural or water items first: `./run-all.sh golden only "visual.spec.js 4/" "partial2.spec.js 11/" "partial2.spec.js 12/" "regional.spec.js 13/"`
 - Status at checkpoint 23: pass 64 (of which carried from earlier code: 11), fail 0, pending 11
 - Status at checkpoint 24: pass 68 (of which carried from earlier code: 11), fail 0, pending 7
+- Status at checkpoint 25: pass 75 (of which carried from earlier code: 0), fail 0, pending 0
+- Checkpoint 26: automated 75/75 pass; checklist 3 Pass, 14 Partial; owner reports Codespaces and phone tests passed on checkpoint 23.
+- New feature: write its spec (sign in first), then `bash scripts/feature-check.sh <spec> ["chunk" ...]`. It runs unit, build, the new spec and 4 critical chunks (default: propagation, api, services, wizard step 1). About 4 minutes; run it in your own terminal. Carried chunks are unverified until the release-day full run.
+- Checkpoint 28: door-blocking warning added and checked with the new feature routine.

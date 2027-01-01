@@ -43,6 +43,12 @@ export function assess({walls,items,openings},wheelchair){
   const c=CATALOG[i.type], f=footprint(i), need=wheelchair?Math.max(1.5,c.clear):c.clear
   if(items.some(o=>o.id!==i.id&&hit(f,footprint(o))))add('BLOCKED',i.id,`${c.name} overlaps another item. Move one of them.`)
   if(walls.flatMap(wallBoxes).some(b=>hit(f,b)))add('BLOCKED',i.id,`${c.name} runs into a wall.`)
+  // Keep one door width clear on both sides, as the swing side is not modelled. Angled walls are skipped.
+  for(const o of openings.filter(o=>o.kind==='door')){
+   const w=walls.find(w=>w.id===o.wall); if(!w||!axis(w))continue
+   const x=w.x1+(w.x2-w.x1)*o.t, z=w.z1+(w.z2-w.z1)*o.t, flat=w.z1===w.z2, deep=2*o.width+T
+   if(hit(f,box(x,z,flat?o.width:deep,flat?deep:o.width)))add('WARNING',i.id,`${c.name} blocks the door on wall ${w.id}. Keep ${o.width} m clear.`)
+  }
   const a=i.rot*Math.PI/180, dx=Math.round(Math.sin(a)), dz=Math.round(Math.cos(a))
   const reach=c.d/2+need/2, zone=box(i.x+dx*reach,i.z+dz*reach,dx?need:c.w,dx?c.w:need)
   if([...items.filter(o=>o.id!==i.id).map(footprint),...walls.flatMap(wallBoxes)].some(b=>hit(zone,b)))
