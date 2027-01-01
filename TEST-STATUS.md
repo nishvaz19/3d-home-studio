@@ -1,4 +1,4 @@
-# Testing status (checkpoint 23, 1 Jan 2027)
+# Testing status (checkpoint 24, 1 Jan 2027)
 
 ## Commands (agent-safe: each returns in under 50s)
     npm install && npm run models          # once
@@ -26,9 +26,9 @@
 An app, e2e helper or config change marks browser passes as carried; a spec edit re-runs that spec; a unit-test edit
 re-runs only the unit chunk.
 
-## Record (checkpoint 23)
-pass 64 (of which carried from earlier code: 11), fail 0, pending 11
-Run on current code:  unit ; build ; api.spec.js 1/1 ; backlog.spec.js 1/5 ; backlog.spec.js 2/5 ; backlog.spec.js 3/5 ; backlog.spec.js 4/5 ; backlog.spec.js 5/5 ; geometry3d.spec.js 1/1 ; handover.spec.js 1/1 ; openings.spec.js 1/1 ; partial.spec.js 12/16 ; partial.spec.js 13/16 ; partial.spec.js 14/16 ; partial.spec.js 15/16 ; partial.spec.js 16/16 ; partial2.spec.js 1/15 ; partial2.spec.js 2/15 ; partial2.spec.js 3/15 ; partial2.spec.js 4/15 ; partial2.spec.js 5/15 ; partial2.spec.js 6/15 ; partial2.spec.js 7/15 ; partial2.spec.js 8/15 ; partial2.spec.js 10/15 ; partial2.spec.js 11/15 ; partial2.spec.js 12/15 ; partial2.spec.js 13/15 ; partial2.spec.js 14/15 ; partial2.spec.js 15/15 ; pick.spec.js 1/1 ; prereno.spec.js 1/1 ; propagation.spec.js 1/1 ; regional.spec.js 2/17 ; regional.spec.js 9/17 ; regional.spec.js 13/17 ; regional.spec.js 14/17 ; regional.spec.js 15/17 ; regional.spec.js 16/17 ; regional.spec.js 17/17 ; services.spec.js 1/1 ; studio.spec.js 1/2 ; studio.spec.js 2/2 ; visual.spec.js 1/4 ; visual.spec.js 2/4 ; visual.spec.js 3/4 ; visual.spec.js 4/4 ; wizard.spec.js 1/6 ; wizard.spec.js 2/6 ; wizard.spec.js 3/6 ; wizard.spec.js 4/6 ; wizard.spec.js 5/6 ; wizard.spec.js 6/6 
+## Record (checkpoint 24)
+pass 68 (of which carried from earlier code: 11), fail 0, pending 7
+Run on current code:  unit ; build ; api.spec.js 1/1 ; backlog.spec.js 1/5 ; backlog.spec.js 2/5 ; backlog.spec.js 3/5 ; backlog.spec.js 4/5 ; backlog.spec.js 5/5 ; geometry3d.spec.js 1/1 ; handover.spec.js 1/1 ; openings.spec.js 1/1 ; partial.spec.js 12/16 ; partial.spec.js 13/16 ; partial.spec.js 14/16 ; partial.spec.js 15/16 ; partial.spec.js 16/16 ; partial2.spec.js 1/15 ; partial2.spec.js 2/15 ; partial2.spec.js 3/15 ; partial2.spec.js 4/15 ; partial2.spec.js 5/15 ; partial2.spec.js 6/15 ; partial2.spec.js 7/15 ; partial2.spec.js 8/15 ; partial2.spec.js 9/15 ; partial2.spec.js 10/15 ; partial2.spec.js 11/15 ; partial2.spec.js 12/15 ; partial2.spec.js 13/15 ; partial2.spec.js 14/15 ; partial2.spec.js 15/15 ; pick.spec.js 1/1 ; prereno.spec.js 1/1 ; propagation.spec.js 1/1 ; regional.spec.js 2/17 ; regional.spec.js 7/17 ; regional.spec.js 9/17 ; regional.spec.js 10/17 ; regional.spec.js 12/17 ; regional.spec.js 13/17 ; regional.spec.js 14/17 ; regional.spec.js 15/17 ; regional.spec.js 16/17 ; regional.spec.js 17/17 ; services.spec.js 1/1 ; studio.spec.js 1/2 ; studio.spec.js 2/2 ; visual.spec.js 1/4 ; visual.spec.js 2/4 ; visual.spec.js 3/4 ; visual.spec.js 4/4 ; wizard.spec.js 1/6 ; wizard.spec.js 2/6 ; wizard.spec.js 3/6 ; wizard.spec.js 4/6 ; wizard.spec.js 5/6 ; wizard.spec.js 6/6 
 wizard.spec.js 1/6 to 3/6 run with a 90s chunk limit (about 45s in software rendering).
 Everything else marked "carried" passed on older code and was NOT re-run. Pending chunks have no carried result.
 Before customer launch run the full set: `./run-all.sh golden reset` then `./run-all.sh golden start`.

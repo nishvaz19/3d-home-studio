@@ -16,14 +16,12 @@ done
 # These documents' useful content has been merged into the five canonical documents.
 # Images, screenshots, source, tests and runtime configuration are never removed.
 redundant=(
-  CLAUDE.md
   HANDOFF.md
   RELEASE_NOTES.md
   docs/requirements.md
   docs/sprintplan.md
   docs/implementation-status.md
   docs/design-component-library.md
-  docs/design-gallery.md
   docs/testing.md
 )
 

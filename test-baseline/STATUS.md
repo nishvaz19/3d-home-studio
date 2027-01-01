@@ -1,6 +1,6 @@
 # Golden baseline status
 
-Source `71d70decd030`, updated 2027-01-01 09:29:35 UTC
+Source `71d70decd030`, updated 2027-01-01 09:33:00 UTC
 
 | Chunk | Result | Seconds | Command |
 |---|---|---:|---|
@@ -39,7 +39,7 @@ Source `71d70decd030`, updated 2027-01-01 09:29:35 UTC
 | partial2.spec.js 6/15 | PASS | 34 | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=6/15` |
 | partial2.spec.js 7/15 | PASS | 35 | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=7/15` |
 | partial2.spec.js 8/15 | PASS | 33 | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=8/15` |
-| partial2.spec.js 9/15 | PENDING | - | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=9/15` |
+| partial2.spec.js 9/15 | PASS | 34 | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=9/15` |
 | partial2.spec.js 10/15 | PASS | 32 | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=10/15` |
 | partial2.spec.js 11/15 | PASS | 33 | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=11/15` |
 | partial2.spec.js 12/15 | PASS | 32 | `bash scripts/e2e-chunk.sh partial2.spec.js --fully-parallel --shard=12/15` |
@@ -55,12 +55,12 @@ Source `71d70decd030`, updated 2027-01-01 09:29:35 UTC
 | regional.spec.js 4/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=4/17` |
 | regional.spec.js 5/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=5/17` |
 | regional.spec.js 6/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=6/17` |
-| regional.spec.js 7/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=7/17` |
+| regional.spec.js 7/17 | PASS | 35 | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=7/17` |
 | regional.spec.js 8/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=8/17` |
 | regional.spec.js 9/17 | PASS | 33 | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=9/17` |
-| regional.spec.js 10/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=10/17` |
+| regional.spec.js 10/17 | PASS | 35 | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=10/17` |
 | regional.spec.js 11/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=11/17` |
-| regional.spec.js 12/17 | PENDING | - | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=12/17` |
+| regional.spec.js 12/17 | PASS | 35 | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=12/17` |
 | regional.spec.js 13/17 | PASS | 32 | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=13/17` |
 | regional.spec.js 14/17 | PASS | 35 | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=14/17` |
 | regional.spec.js 15/17 | PASS | 38 | `bash scripts/e2e-chunk.sh regional.spec.js --fully-parallel --shard=15/17` |

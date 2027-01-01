@@ -93,3 +93,4 @@ The 250-scenario feature checklist is an acceptance specification, not implement
 - Critical carried chunks (api, services) come before low-risk pending ones (catalogue adds): `./run-all.sh golden only "api" "services" "visual.spec.js 2/" "visual.spec.js 3/"`
 - After the critical chunks, take catalogue chunks with electrical, structural or water items first: `./run-all.sh golden only "visual.spec.js 4/" "partial2.spec.js 11/" "partial2.spec.js 12/" "regional.spec.js 13/"`
 - Status at checkpoint 23: pass 64 (of which carried from earlier code: 11), fail 0, pending 11
+- Status at checkpoint 24: pass 68 (of which carried from earlier code: 11), fail 0, pending 7
