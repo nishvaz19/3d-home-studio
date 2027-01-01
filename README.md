@@ -6,6 +6,10 @@ A browser-based residential design workspace for 3D home concepts, floor plannin
 
 [![3D Home Studio — luxury home preview](docs/screenshots/luxury.webp)](docs/screenshots/luxury.webp)
 
+### On a phone: design and price together
+
+<img src="docs/screenshots/phone-quote.webp" width="320" alt="3 BHK in evening light with the quotation total below the 3D model">
+
 ## The core workflow
 
 The active project model is the shared source for 3D geometry, room/opening data, drawing projections and indicative pricing. The **Workspace** tab is the default landing point and brings four primary actions together:

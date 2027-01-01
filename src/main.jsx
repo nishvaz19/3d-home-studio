@@ -29,6 +29,7 @@ import Gate from './components/Gate.jsx'
 import {api,useSession,LOCAL} from './utils/session.js'
 import Business from './components/Business.jsx'
 import QuotePDF from './components/QuotePDF.jsx'
+import {GROUPS} from './utils/quote.js'
 import Drafter from './components/2d/Drafter.jsx'
 const save=(name,href)=>Object.assign(document.createElement('a'),{download:name,href}).click()
 const file=(name,text)=>save(name,URL.createObjectURL(new Blob([text])))
@@ -96,6 +97,8 @@ function App(){
      <button onClick={()=>server(true)}>{LOCAL?'Save in browser':'Save to server'}</button><button onClick={()=>server(false)}>{LOCAL?'Load from browser':'Load from server'}</button><span role="status">{note}</span></div>
    </div>
    <aside className="side">
+    <div className="dock"><div><small>Quotation total</small><strong>{inr(price.total)}</strong><small>All inclusive · {Math.round(price.area*10.764).toLocaleString('en-IN')} sq ft · 4 stages</small></div>
+     {staff&&<button onClick={()=>{setTab('Quote');setTool('select');setTimeout(()=>document.querySelector('.tabs')?.scrollIntoView({behavior:'smooth'}))}}>Itemised price →</button>}</div>
     <div className="tabs">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setTool('select')}}>{t}</button>)}</div>
     <Picked part={part} rows={rows}/>
     <div className="pane" hidden={tab!=='Workspace'}>
@@ -144,9 +147,10 @@ function App(){
      {group('Materials and cost',<section>{staff&&<div><h2>Materials and cost</h2>
     <button onClick={()=>setRates({})}>Reset to price book</button>
     <button onClick={()=>file('bom.csv',toCSV(rows))}>Export CSV</button>
-    <table><tbody ref={costs}>{rows.map(r=><tr key={r.key} className={part?.keys.includes(r.key)?'hit':undefined} onClick={e=>e.target.tagName!=='INPUT'&&locate(r)}><td><button className="locate" aria-label={`Show ${r.name} in 3D`}>{r.name}</button></td><td>{r.qty} {r.unit}</td>
+    <table className="costs" ref={costs}>{(left=>GROUPS.map(([title,test])=>{const list=left.filter(r=>test(r.key));left=left.filter(r=>!test(r.key))
+     return list.length>0&&<tbody key={title}><tr className="grp"><th colSpan="3">{title}</th><th>{inr(list.reduce((n,r)=>n+r.amount,0))}</th></tr>{list.map(r=><tr key={r.key} className={part?.keys.includes(r.key)?'hit':undefined} onClick={e=>e.target.tagName!=='INPUT'&&locate(r)}><td><button className="locate" aria-label={`Show ${r.name} in 3D`}>{r.name}</button></td><td>{r.qty} {r.unit}</td>
      <td><input aria-label={`Rate for ${r.name}`} type="number" placeholder={r.rate} value={rates[r.key]??''} onChange={e=>setRates({...rates,[r.key]:e.target.value})}/></td>
-     <td>{inr(r.amount)}</td></tr>)}</tbody></table>
+     <td>{inr(r.amount)}</td></tr>)}</tbody>}))(rows)}</table>
     <strong>Items {inr(price.subtotal)} + fees and GST = total {inr(price.total)}</strong></div>}</section>,true)}
      {group('Business',<Business rows={rows} grand={price.total}/>)}
      {group('Office',<Office/>)}

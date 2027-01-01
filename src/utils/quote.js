@@ -9,7 +9,7 @@ import {CATALOG} from '../catalog/items.js'
 export const VALID_DAYS=15
 const INK=[42,33,28], BRAND=[139,74,50], MUTED=[110,102,96], PAPER=[247,243,236], LINE=[214,205,194]
 const M=16, W=210, H=297, CW=W-M*2
-const GROUPS=[
+export const GROUPS=[
  ['Pre-renovation repairs',k=>k.startsWith('PR-')],
  ['Signature designs',k=>k.startsWith('sig_')],
  ['Civil works',k=>/^(foundation|structure|services|site|approvals|masonry|roof|skirting|parapet|false_ceiling|double_height)$|^terrace_/.test(k)],

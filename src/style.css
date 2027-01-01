@@ -181,3 +181,21 @@ button:focus-visible,summary:focus-visible{outline-color:#c62828}
 .drafter-mep-editor select{max-width:100%;min-width:180px;padding:6px;border:1px solid #b8aa94;border-radius:4px;background:#fff;color:#352d25}
 .revision-diff{display:grid;gap:5px;padding:9px;border:1px solid #c9bda9;border-radius:6px;background:rgba(255,255,255,.45)}
 .revision-diff ul{display:grid;gap:4px;margin:0;padding-left:18px}
+
+/* Quotation summary: beside the model on desktop, pinned under it on phones. */
+.dock{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#2b211d,#5c3222);color:#fff7ec;box-shadow:0 8px 24px #2b211d40}
+.dock>div{flex:1;min-width:0}.dock small{display:block;font-size:11px;color:#e8d3bd}.dock strong{display:block;font:700 24px Georgia,serif;font-variant-numeric:tabular-nums}
+.dock button{background:#d9a441;color:#2b211d;border:0;border-radius:10px;font-weight:700;padding:10px 14px;text-transform:none}
+.costs{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.costs td{padding:8px 4px;border-bottom:1px solid #8b4a3222;vertical-align:middle}
+.costs td:last-child,.costs th:last-child{text-align:right;white-space:nowrap}.costs input{width:84px;text-align:right}
+.costs .grp th{padding:18px 4px 6px;text-align:left;font:600 14px Georgia,serif;color:#8b4a32;border-bottom:2px solid #8b4a32}.costs .grp th:last-child{text-align:right}
+.costs .locate{text-decoration:none}.costs .locate::first-letter{text-transform:uppercase}body.dark .costs .grp th{color:#e2b089}
+@media(max-width:900px){
+ .bar.account{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:6px 10px}.bar.account>*{flex:none}
+ .stage.v-split{height:auto;grid-template-rows:52dvh 38dvh}
+ .dock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:28;margin:0}
+ .studio{padding-bottom:104px}.studio:has(.pane:not([hidden]) .pricebar) .dock,.studio:has(.left.max) .dock{display:none}
+}
+@media print{.dock{display:none}}
+.quote label{display:grid;gap:4px;margin-bottom:10px;font-size:12px;font-weight:600}.quote input,.quote textarea{width:100%;box-sizing:border-box}
+.quote>button{width:100%;background:#8b4a32;color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700;text-transform:none}
