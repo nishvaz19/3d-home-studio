@@ -15,6 +15,7 @@ import './style.css'
 import Wizard from './components/Wizard.jsx'
 import {STEPS} from './utils/wizard.js'
 import {priceHome,inr,rateFor} from './utils/pricing.js'
+import {STYLES,EXTRAS,setStyle,toggleExtra} from './utils/roof.js'
 import Backlog from './components/Backlog.jsx'
 import Upgrades from './components/Upgrades.jsx'
 import PreReno from './components/PreReno.jsx'
@@ -27,12 +28,13 @@ import Gate from './components/Gate.jsx'
 import {api,useSession,LOCAL} from './utils/session.js'
 import Business from './components/Business.jsx'
 import QuotePDF from './components/QuotePDF.jsx'
+import Drafter from './components/2d/Drafter.jsx'
 const save=(name,href)=>Object.assign(document.createElement('a'),{download:name,href}).click()
 const file=(name,text)=>save(name,URL.createObjectURL(new Blob([text])))
 function App(){
  const t_=useT()
  const staff=useSession(x=>x.user?.role!=='customer'), s=useHome(), {home,selected}=s
- const [tool,setTool]=useState('select'),[sun,setSun]=useState(10),[cutaway,setCut]=useState(true),[chair,setChair]=useState(false),view=useState({zoom:1,find:'',dims:true,labels:true}),[walk,setWalk]=useState(false),[before,setBefore]=useState(false),[note,setNote]=useState(''),[tab,setTab]=useState('Design'),[show,setShow]=useState('split'),[max,setMax]=useState(false),[floorVisible,setFloorVisible]=useState(true)
+ const [tool,setTool]=useState('select'),[sun,setSun]=useState(10),[cutaway,setCut]=useState(true),[chair,setChair]=useState(false),view=useState({zoom:1,find:'',dims:true,labels:true}),[walk,setWalk]=useState(false),[before,setBefore]=useState(false),[note,setNote]=useState(''),[tab,setTab]=useState('Workspace'),[show,setShow]=useState('split'),[max,setMax]=useState(false),[floorVisible,setFloorVisible]=useState(true),[roofVisible,setRoofVisible]=useState(true)
  // A roof or home style is only visible with full walls, so picking one turns the cutaway off.
  const styled=useHome(s=>SIGNATURE.find(x=>(x.roof||x.key==='porte')&&isOn(s.home,x))?.key)
  useEffect(()=>{if(styled)setCut(false)},[styled])
@@ -71,7 +73,7 @@ function App(){
   setNote(LOCAL?(put?'Saved in this browser.':'Loaded from this browser.'):put?'Saved to server.':'Loaded from server.')}catch{setNote(LOCAL?'Could not use browser storage.':'Server request failed. Check that the API is running.')}}
  const pick=(key,options)=><label>{key}<select value={home[key]} onChange={e=>s.edit(h=>({...h,[key]:e.target.value}))}>{Object.keys(options).map(o=><option key={o}>{o}</option>)}</select></label>
  const group=(title,body,open)=><details className="group" open={open}><summary>{t_(title)}</summary>{body}</details>
- const tabs=['Design','Edit','Tools',...(staff?['Quote']:[])]
+ const tabs=['Workspace','Design','Edit','Tools',...(staff?['Quote']:[])]
  return <div className="studio">
   <header className="top"><h1>3D Home Studio</h1>
    <button onClick={s.undo}>{t_('Undo')}</button><button onClick={s.redo}>{t_('Redo')}</button>
@@ -85,14 +87,28 @@ function App(){
      {item&&<button disabled={!item} onClick={()=>s.place({...item,rot:(item.rot+90)%360})}>{t_('Rotate')}</button>}
      {selected&&<button disabled={!selected} onClick={s.remove}>{t_('Delete')}</button>}
      <span className="seg">{[['split','Both'],['plan','Plan'],['3d','3D']].map(([k,l])=><button key={k} aria-pressed={show===k} onClick={()=>setShow(k)}>{l}</button>)}<button aria-pressed={max} onClick={()=>setMax(!max)}>{max?'Exit full view':'Maximize'}</button></span></div>
-    <main className={`stage v-${show} ${v.dims?'':'nodims'} ${v.labels?'':'nolabels'}`}><Plan tool={tool} zoom={v.zoom} feet={v.feet} floorVisible={floorVisible}/><Scene sun={sun} cutaway={cutaway} walk={walk} before={before}/></main>
+    <main className={`stage v-${show} ${v.dims?'':'nodims'} ${v.labels?'':'nolabels'}`}><Plan tool={tool} zoom={v.zoom} feet={v.feet} floorVisible={floorVisible}/><Scene sun={sun} cutaway={cutaway} walk={walk} before={before} roofVisible={roofVisible}/></main>
     <div className="bar"><button aria-pressed={floorVisible} onClick={()=>setFloorVisible(x=>!x)}>{floorVisible?'Hide 2D flooring':'Show 2D flooring'}</button><label>Floor <select value={s.level} onChange={e=>useHome.setState({level:+e.target.value,selected:null})}><option value="0">Ground</option><option value="1">First</option></select></label>
-     <label><input type="checkbox" checked={!!home.roof} onChange={e=>s.edit(h=>({...h,roof:e.target.checked}))}/>Roof and verandah</label>
+     <label><input type="checkbox" checked={!!home.roof} onChange={e=>{s.edit(h=>({...h,roof:e.target.checked}));setRoofVisible(true);setCut(false)}}/>Roof</label>
+     <label className="roof-control">Roof design <select aria-label="Roof design" value={home.roof?(home.roofStyle||'hip'):'none'} onChange={e=>{setCut(false);setRoofVisible(true);setWalk(false);if(e.target.value==='none')s.edit(h=>({...h,roof:false}));else s.edit(h=>setStyle(h,e.target.value))}}><option value="none">No roof</option>{Object.entries(STYLES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     {home.roof&&home.roofStyle==='flat'&&<span className="roof-extras">{Object.entries(EXTRAS).map(([k,v])=><label key={k}><input type="checkbox" checked={!!home.terrace?.[k]} onChange={()=>{setCut(false);setWalk(false);s.edit(h=>toggleExtra(h,k))}}/>{v}</label>)}</span>}
      <button onClick={()=>server(true)}>{LOCAL?'Save in browser':'Save to server'}</button><button onClick={()=>server(false)}>{LOCAL?'Load from browser':'Load from server'}</button><span role="status">{note}</span></div>
    </div>
    <aside className="side">
     <div className="tabs">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setTool('select')}}>{t}</button>)}</div>
     <Picked part={part} rows={rows}/>
+    <div className="pane" hidden={tab!=='Workspace'}>
+     <section className="flagship-workspace" aria-label="Unified design workspace">
+      <header className="workspace-intro"><div><span className="eyebrow">ONE PROJECT · ONE SOURCE OF TRUTH</span><h2>Design. Draft. Engineer. Estimate. Present.</h2><p>Your 3D model drives the architectural drawings, roof and site infrastructure selections, and live preliminary quotation.</p></div><strong className="workspace-total">{inr(price.total)}<small>Live project estimate</small></strong></header>
+      <nav className="workspace-actions" aria-label="Project workflow">
+       <button onClick={()=>document.getElementById('drafter-design')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="action-index">01</span><b>Design & Roof</b><small>Roof profiles · terrace garden · 3D cutaway</small></button>
+       <button onClick={()=>document.getElementById('drafter-draw')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="action-index">02</span><b>Draft & Print</b><small>Floor plans · elevations · sections · A3/A1</small></button>
+       <button onClick={()=>document.getElementById('drafter-engineer')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="action-index">03</span><b>Engineer & Services</b><small>Foundations · tanks · water · gas · power · fibre</small></button>
+       <button onClick={()=>document.getElementById('drafter-estimate')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="action-index">04</span><b>Estimate & RFQ</b><small>Live costs · itemised estimate · contractor CSV</small></button>
+      </nav>
+      <Drafter setCut={setCut} setShow={setShow} setRoofVisible={setRoofVisible}/>
+     </section>
+    </div>
     <div className="pane" hidden={tab!=='Design'}><Wizard/></div>
     <div className="pane" hidden={tab!=='Edit'}>
      {group('Furniture and finishes',<><Tools view={view} walk={walk}/>
@@ -104,6 +120,8 @@ function App(){
      {group('View options',<div className="bar">
       <label><input type="checkbox" checked={walk} onChange={e=>{setWalk(e.target.checked);if(e.target.checked){setCut(false);setShow('3d')}}}/>Walk (click view, W A S D, Esc)</label>
       <label><input type="checkbox" checked={cutaway} onChange={e=>setCut(e.target.checked)}/>Cutaway walls</label>
+      <label>Plan presentation <select aria-label="Plan presentation" value={v.planStyle||'vintage'} onChange={e=>useView.setState({planStyle:e.target.value})}><option value="vintage">Vintage rendered</option><option value="luxury">Luxury parchment</option><option value="blueprint">Technical blueprint</option></select></label>
+      <button onClick={()=>{setCut(true);setWalk(false);setShow('3d');useView.setState({inside:''});camera('top')}}>Dollhouse cutaway</button>
       <label>Sun {sun}:00<input type="range" min="6" max="18" value={sun} onChange={e=>setSun(+e.target.value)}/></label>
       <button onClick={()=>useHome.setState({baseline:home})}>Set as existing house</button>
       <label><input type="checkbox" disabled={!s.baseline} checked={before} onChange={e=>setBefore(e.target.checked)}/>Show existing in 3D</label>
@@ -115,6 +133,7 @@ function App(){
     <div className="pane" hidden={tab!=='Tools'}>
      {group('All design options',<Wizard steps={STEPS} review={false}/>)}
      {group('Rooms and layout',<Rooms/>)}
+     {group('Mini-Drafter · 3D to 2D',<button className="workspace-open" onClick={()=>setTab('Workspace')}>Open unified Design · Draft · Engineer · Estimate workspace</button>,true)}
      {group('Vastu, export and share',<India view={view}/>)}
      {group('More design options',<Backlog/>)}
      {group('Inspection, upgrades and AR',<div className="bar"><PreReno/><Upgrades/></div>)}

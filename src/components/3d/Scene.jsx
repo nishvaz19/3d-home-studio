@@ -3,7 +3,9 @@ import {atriumWalker} from '../../utils/atriumWalk.js'
 import {isOn} from '../../utils/signature.js'
 import Signature from './Signature.jsx'
 import {Sky} from '@react-three/drei'
-import {Gable,Flat,Terrace} from './Roofs.jsx'
+import {Gable,Flat,Terrace,RoofEngineeringEdges} from './Roofs.jsx'
+import {roofZones} from '../../utils/roof.js'
+import {spiralStairLayout} from '../../utils/staircase.js'
 import Extras3D from './Extras3D.jsx'
 import Motion from './Motion.jsx'
 import Living from './Living.jsx'
@@ -27,15 +29,15 @@ function tiles(){
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t
 }
 // hip roof with 0.6 m eaves; UVs in metres so tiles keep their size
-function Roof({b,y,map}){
+function Roof({b,y,map,slope=30}){
  const geo=useMemo(()=>{
-  const x1=b.x1-.6,x2=b.x2+.6,z1=b.z1-.6,z2=b.z2+.6,run=Math.min(x2-x1,z2-z1)/2,r=run*.55,cx=(x1+x2)/2,cz=(z1+z2)/2
+  const x1=b.x1-.6,x2=b.x2+.6,z1=b.z1-.6,z2=b.z2+.6,run=Math.min(3,Math.min(x2-x1,z2-z1)/2*Math.tan(Math.max(0,Math.min(60,slope))*Math.PI/180)),r=run*.55,cx=(x1+x2)/2,cz=(z1+z2)/2
   const hx=Math.max(0,(x2-x1)/2-run),hz=Math.max(0,(z2-z1)/2-run),A=[x1,0,z1],B=[x2,0,z1],C=[x2,0,z2],D=[x1,0,z2],P=[cx-hx,r,cz-hz],Q=[cx+hx,r,cz+hz]
   const wide=x2-x1>=z2-z1
   const tri=wide?[D,C,Q,D,Q,P,B,A,P,B,P,Q,A,D,P,C,B,Q]:[D,C,Q,B,A,P,A,D,Q,A,Q,P,C,B,P,C,P,Q]
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tri.flat(),3))
   g.setAttribute('uv',new THREE.Float32BufferAttribute(tri.flatMap(p=>[p[0]+p[2],p[1]*2+p[2]-p[0]]),2));g.computeVertexNormals();return g
- },[b.x1,b.x2,b.z1,b.z2])
+ },[b.x1,b.x2,b.z1,b.z2,slope])
  return <mesh geometry={geo} position-y={y} castShadow><meshStandardMaterial map={map} side={THREE.DoubleSide}/></mesh>
 }
 // An open courtyard is left uncovered: roof the four wings around it instead of the whole plan.
@@ -46,6 +48,35 @@ function Verandah({b,map}){
   {Array.from({length:n+1},(_,i)=><mesh key={i} position={[b.x1+i*w/n,1.2,b.z2+1.8]} castShadow><cylinderGeometry args={[.08,.1,2.4]}/><meshStandardMaterial color="#5c3a26"/></mesh>)}</group>
 }
 function Model({type,mat}){const {scene}=useGLTF(`/models/${type}.glb`,'/draco/');const copy=useMemo(()=>{const c=scene.clone();c.traverse(o=>{o.castShadow=true;if(o.isMesh&&MATERIALS[mat]){o.material=o.material.clone();const {color,...look}=MATERIALS[mat];Object.assign(o.material,look);if(color)o.material.color.set(color)}});return c},[scene,mat]);return <primitive object={copy}/>}
+// Bespoke spiral stair: individually modelled stone treads, a continuous centre
+// column, forged balusters and a smooth helical handrail (not a generic box GLB).
+function SpiralStaircase({height=3}){
+ const layout=spiralStairLayout({height}),count=layout.steps,outer=layout.radius,inner=layout.innerRadius,rise=layout.height,stepH=layout.rise
+ const treads=useMemo(()=>Array.from({length:count},(_,i)=>{
+  const a0=-Math.PI/2+i*Math.PI*2/count,a1=a0+Math.PI*2/count-.035,shape=new THREE.Shape()
+  shape.moveTo(inner*Math.cos(a0),inner*Math.sin(a0));shape.lineTo(outer*Math.cos(a0),outer*Math.sin(a0));shape.absarc(0,0,outer,a0,a1,false);shape.lineTo(inner*Math.cos(a1),inner*Math.sin(a1));shape.absarc(0,0,inner,a1,a0,true)
+  const g=new THREE.ExtrudeGeometry(shape,{depth:.105,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.012,bevelThickness:.012,curveSegments:12});g.rotateX(-Math.PI/2);g.computeVertexNormals();return g
+ }),[])
+ const rail=useMemo(()=>{
+  const pts=Array.from({length:count*8+1},(_,i)=>{const t=i/(count*8),a=-Math.PI/2+t*Math.PI*2;return new THREE.Vector3((outer-.08)*Math.cos(a),.22+t*rise,(outer-.08)*Math.sin(a))})
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),count*8, .035,10,false)
+ },[rise])
+ const innerRail=useMemo(()=>{
+  const pts=Array.from({length:count*8+1},(_,i)=>{const t=i/(count*8),a=-Math.PI/2+t*Math.PI*2;return new THREE.Vector3((inner+.12)*Math.cos(a),.22+t*rise,(inner+.12)*Math.sin(a))})
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),count*8,.025,8,false)
+ },[rise])
+ useEffect(()=>()=>{treads.forEach(g=>g.dispose());rail.dispose();innerRail.dispose()},[treads,rail,innerRail])
+ return <group>
+  <mesh position={[0,rise/2,0]} castShadow><cylinderGeometry args={[.105,.13,rise+.12,32]}/><meshStandardMaterial color="#4a4a4a" metalness={.7} roughness={.28}/></mesh>
+  {treads.map((g,i)=><group key={i} position={[0,i*stepH,0]}><mesh geometry={g} castShadow receiveShadow><meshStandardMaterial color={i%3===0?'#e7e2d8':'#f5f2eb'} roughness={.34} metalness={.04}/></mesh>
+   <mesh position={[(outer-.08)*Math.cos(-Math.PI/2+i*Math.PI*2/count),.12,(outer-.08)*Math.sin(-Math.PI/2+i*Math.PI*2/count)]}><cylinderGeometry args={[.018,.018,.24,8]}/><meshStandardMaterial color="#3c3935" metalness={.72} roughness={.3}/></mesh>
+   <mesh position={[(inner+.12)*Math.cos(-Math.PI/2+i*Math.PI*2/count),.12,(inner+.12)*Math.sin(-Math.PI/2+i*Math.PI*2/count)]}><cylinderGeometry args={[.014,.014,.24,8]}/><meshStandardMaterial color="#b18a4c" metalness={.78} roughness={.28}/></mesh>
+  </group>)}
+  <mesh geometry={rail} castShadow><meshStandardMaterial color="#3b3834" metalness={.78} roughness={.24}/></mesh>
+  <mesh geometry={innerRail}><meshStandardMaterial color="#c69a4a" metalness={.8} roughness={.25}/></mesh>
+  <mesh position={[0,rise+.02,0]}><cylinderGeometry args={[outer*.48,outer*.48,.12,48]}/><meshStandardMaterial color="#e8e3d9" roughness={.4}/></mesh>
+ </group>
+}
 function Walk({home}){
  const keys=useRef({}),camera=useThree(s=>s.camera)
  const b=bounds(home.walls.filter(w=>!w.level)), hallOn=!!b&&SIGNATURE.some(s=>s.atrium&&isOn(home,s))
@@ -83,7 +114,7 @@ function Outline({part}){
 }
 // A stable array: a new one on each render would undo panning and the photo angles.
 const AIM=[6,2,4.5]
-export default function Scene({sun,cutaway,walk,before}){
+export default function Scene({sun,cutaway,walk,before,roofVisible=true}){
  const down=useRef(), s=useHome(),home=before&&s.baseline||s.home,{level,selected,select,place}=s,[three,setThree]=useState(),[drag,setDrag]=useState(null)
  const v3=useView(), box=useRef(), [shown,setShown]=useState(true)
  // Truck studio technique: hidden or scrolled-away views stop rendering.
@@ -137,12 +168,12 @@ export default function Scene({sun,cutaway,walk,before}){
      <Openings h={h} b={b} chhajja={home.chhajja} cut={open&&n===level} on={on}/>
      {h.items.filter(i=>!s.hidden[CATALOG[i.type].layer]).map(i=>{const v=drag?.id===i.id?drag:i,c=CATALOG[i.type]
       return <group key={i.id} userData={{pick:{id:i.id}}} position={[v.x,v.lift||0,v.z]} rotation-y={v.rot*Math.PI/180} onPointerDown={e=>{if(walk||before)return;e.stopPropagation();select(i.id);setDrag(i)}}>
-       <Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Motion type={i.type} open={selected===i.id}><Model type={i.type} mat={i.mat}/></Motion></Suspense>{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
+       {i.type==='spiral_staircase'?<SpiralStaircase height={c.h}/>:<Suspense fallback={<mesh position-y={c.y??c.h/2}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color={c.color}/></mesh>}><Motion type={i.type} open={selected===i.id}><Model type={i.type} mat={i.mat}/></Motion></Suspense>}{i.type==='gas_lift_shutter'&&<Flap c={c} open={selected===i.id}/>}
        {selected===i.id&&v3.guides&&!c.layer&&<mesh userData={{helper:true}} position={[0,.015,c.d/2+Math.max(.6,c.clear)/2]} rotation-x={-Math.PI/2}><planeGeometry args={[c.w,Math.max(.6,c.clear)]}/><meshBasicMaterial color="#2f9d55" transparent opacity={.35}/></mesh>}
        {on(i.id)&&<mesh userData={{helper:true}} position-y={c.y??c.h/2}><boxGeometry args={[c.w+.05,c.h+.05,c.d+.05]}/><meshBasicMaterial wireframe color="#c62828"/></mesh>}</group>})}
-     {!open&&n===0&&home.roof&&!SIGNATURE.some(s=>(s.roof||s.key==='porte')&&isOn(home,s))&&<group userData={{pick:{roof:true}}}><Verandah b={b} map={map}/></group>}
-     {!open&&n===0&&home.roof&&v3.grills&&<Grills b={b}/>}
-     {!open&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}><group userData={{pick:{roof:true}}}>{!['glass','mansard','villa'].includes(home.roofStyle)&&roofParts(b,home.court).map((r,k)=>{const Kind=home.roofStyle==='flat'?Flat:home.roofStyle==='gable'?Gable:Roof;return <Kind key={k} b={r} y={H} map={map}/>})}{home.roofStyle==='flat'&&home.terrace&&<Terrace b={roofParts(b,home.court)[0]} y={H} has={home.terrace}/>}</group></Spread>}
+     {!open&&roofVisible&&n===0&&home.roof&&!SIGNATURE.some(s=>(s.roof||s.key==='porte')&&isOn(home,s))&&<group userData={{pick:{roof:true}}}><Verandah b={b} map={map}/></group>}
+     {!open&&roofVisible&&n===0&&home.roof&&v3.grills&&<Grills b={b}/>}
+     {!open&&roofVisible&&!v3.inside&&n===top&&home.roof&&<Spread y={v3.explode?2.5:0}><group userData={{pick:{roof:true}}}>{roofZones(home).length?<>{roofZones(home).map((zone,k)=>{const Kind=zone.type==='flat'?Flat:zone.type==='gable'?Gable:Roof;return <group key={zone.id} userData={{pick:{roof:true}}}><Kind b={zone} y={H+(zone.level||0)*3.2} map={map} slope={zone.slope||30}/>{zone.type==='flat'&&home.terrace&&<Terrace b={zone} y={H+(zone.level||0)*3.2} has={home.terrace}/>}</group>})}<RoofEngineeringEdges home={home} y={H}/></>:!['glass','mansard','villa'].includes(home.roofStyle)&&roofParts(b,home.court).map((r,k)=>{const Kind=home.roofStyle==='flat'?Flat:home.roofStyle==='gable'?Gable:Roof;return <Kind key={k} b={r} y={H} map={map}/>})}{!roofZones(home).length&&home.roofStyle==='flat'&&home.terrace&&roofParts(b,home.court).map((r,k)=><Terrace key={'terrace-'+k} b={r} y={H} has={home.terrace}/>)}</group></Spread>}
     </Spread>})}
    {v3.scene==='Diwali festival'&&[[1,1],[11,1],[1,8],[11,8],[6,10]].map(([x,z])=><pointLight key={x+'-'+z} position={[x,1.4,z]} color="#ffb020" intensity={6} distance={6}/>)}
    <Extras3D/>

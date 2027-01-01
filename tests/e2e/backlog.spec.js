@@ -6,7 +6,7 @@ test.beforeEach(async({page})=>{
  page.on('dialog',d=>d.accept())
  await page.goto('/')
  await page.getByLabel('6-digit code').fill('123456')
- await page.getByRole('button',{name:'Sign in'}).click()
+ await page.getByRole('button',{name:'Sign in'}).click();await page.locator('.side .tabs').getByRole('button',{name:'Design',exact:true}).click()
 })
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 

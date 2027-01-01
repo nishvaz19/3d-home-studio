@@ -1,0 +1,52 @@
+// Scenario 234 (feature-checklist.md): disable an infrastructure item and verify its quote line is removed.
+import {test,expect} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
+test.use({baseURL:'http://127.0.0.1:4173',viewport:{width:1440,height:860},actionTimeout:8000})
+const tab=(page,name)=>page.locator('.side .tabs').getByRole('button',{name,exact:true}).click()
+const openAll=page=>page.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true))
+async function handover(page){
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export consolidated handover HTML'}).click()])
+ const html=await readFile(await download.path(),'utf8')
+ return {html,quote:decodeURIComponent(html.split('<a download="indicative-quote.csv"')[1].split('charset=utf-8,')[1].split('"')[0])}
+}
+test('a switched-off water service leaves the quote and handover, and stays off after reload',async({page})=>{
+ test.setTimeout(40_000)
+ page.on('dialog',d=>d.accept())
+ await page.goto('/')
+ await page.getByLabel('6-digit code').fill('123456')
+ await page.getByRole('button',{name:'Sign in'}).click()
+ await tab(page,'Workspace');await openAll(page)
+ await page.getByLabel('Include below-ground works in live quotation and site plan').check()
+ const water=page.getByRole('checkbox',{name:'Piped water',exact:true})
+ await water.check()
+ const route=page.getByPlaceholder('0,0; 5,0; 5,8').first()
+ // Invalid input: the warning names the service, and the last good state is not corrupted.
+ await route.fill('0,0; oops')
+ await expect(page.getByText(/water route: Invalid waypoint/).first()).toBeVisible()
+ await route.fill('0,0; 8,0')
+ await expect(page.getByText(/water route: Invalid waypoint/)).toHaveCount(0)
+ const first=await handover(page)
+ expect(first.quote).toMatch(/^Piped water supply,m,8,/m)
+ expect(first.html).toContain('No saved revision')
+ await page.getByPlaceholder('e.g. Option A — raft foundation').fill('With water')
+ await page.getByRole('button',{name:'Save named revision'}).click()
+ expect((await handover(page)).html).toContain('Matches saved revision: With water')
+ await water.uncheck()
+ const off=await handover(page)
+ expect(off.quote).not.toContain('Piped water supply')
+ expect(off.html).toContain('Changed since saved revision: With water')
+ await openAll(page)
+ // The revision comparison names what changed and shows the money removed.
+ await expect(page.getByText(/Delta -₹/).first()).toBeVisible()
+ await expect(page.locator('li',{hasText:'infrastructure'}).first()).toContainText('1 changed')
+ await expect(page.locator('li',{hasText:/^Piped water supply · /})).toContainText('8 → 0 m')
+ await page.locator('summary',{hasText:'File'}).click()
+ await page.getByRole('button',{name:'Save in browser'}).click()
+ await page.reload()
+ await tab(page,'Workspace')
+ await page.locator('summary',{hasText:'File'}).click()
+ await page.getByRole('button',{name:'Load from browser'}).click()
+ await openAll(page)
+ await expect(water).not.toBeChecked()
+ expect((await handover(page)).quote).not.toContain('Piped water supply')
+})

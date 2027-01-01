@@ -13,6 +13,17 @@ export const axis=w=>w.x1===w.x2||w.z1===w.z2
 // a diagonal wall is covered by small squares so collision checks stay accurate
 export const wallBoxes=w=>{if(axis(w))return [wallBox(w)];const n=Math.ceil(len(w)/.1);return Array.from({length:n+1},(_,i)=>box(w.x1+(w.x2-w.x1)*i/n,w.z1+(w.z2-w.z1)*i/n,T,T))}
 export const openingPoint=(o,w)=>({x:w.x1+(w.x2-w.x1)*o.t,z:w.z1+(w.z2-w.z1)*o.t})
+/** Change an opening's width or its centre distance from the wall start. Returns {home}, or {error} and leaves the model alone. */
+export function editOpening(home,id,change) {
+ const o=home.openings.find(o=>o.id===id),w=o&&home.walls.find(w=>w.id===o.wall)
+ if(!w)return {error:'That opening has no host wall.'}
+ const L=len(w),width=Number(change.width??o.width),at=Number(change.at??o.t*L),min=o.kind==='door'?.6:.3,name=`The ${o.kind} on wall ${w.id}`
+ if(!Number.isFinite(width)||width<min)return {error:`${name} needs a width of at least ${min} m.`}
+ if(!Number.isFinite(at)||at-width/2<T/2-1e-9||at+width/2>L-T/2+1e-9)return {error:`${name} would run past the end of the ${L.toFixed(2)} m wall. Reduce the width or move it inwards.`}
+ const clash=home.openings.find(p=>p.id!==id&&p.wall===o.wall&&Math.abs(p.t*L-at)<(p.width+width)/2-1e-9)
+ if(clash)return {error:`${name} would overlap the ${clash.kind} next to it. Move it or make it narrower.`}
+ return {home:{...home,openings:home.openings.map(p=>p.id===id?{...p,width,t:at/L}:p)}}
+}
 export function snapToWall(item,walls){
  const c=CATALOG[item.type]; let best
  for(const w of walls){

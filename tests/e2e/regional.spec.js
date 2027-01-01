@@ -7,7 +7,7 @@ test.use({baseURL:'http://127.0.0.1:4173'})
 test.beforeEach(async({page})=>{
  await page.goto('/')
  await page.getByLabel('6-digit code').fill('123456')
- await page.getByRole('button',{name:'Sign in'}).click()
+ await page.getByRole('button',{name:'Sign in'}).click();await page.locator('.side .tabs').getByRole('button',{name:'Design',exact:true}).click()
 })
 for(const {name} of Object.values(DESI_ITEMS))test(`${name} can be added`,async({page})=>{
  const label=page.locator('main svg text',{hasText:name}), before=await label.count()
@@ -17,6 +17,6 @@ for(const {name} of Object.values(DESI_ITEMS))test(`${name} can be added`,async(
 for(const name of Object.keys(STATE_PRESETS))test(`preset ${name} loads`,async({page})=>{
  page.on('dialog',d=>d.accept())
  await (await reveal(page,page.getByLabel('Preset',{exact:true}))).selectOption(name)
- await expect(page.locator('main svg rect').first()).toBeVisible()
+ await expect(page.locator('main svg rect').filter({visible:true}).first()).toBeVisible()
  await expect(page.getByLabel('Door 1 design')).toHaveValue('teak')
 })

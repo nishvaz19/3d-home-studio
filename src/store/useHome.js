@@ -16,4 +16,4 @@ export const useHome=create((set,get)=>({
  remove:()=>get().edit(h=>{const id=get().selected,f=a=>a.filter(x=>x.id!==id)
   return {...h,items:f(h.items),walls:f(h.walls),openings:f(h.openings).filter(o=>o.wall!==id)}})
 }))
-if(import.meta.env.DEV)window.__s=useHome
+if(import.meta.env?.DEV)window.__s=useHome

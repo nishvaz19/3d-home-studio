@@ -24,7 +24,7 @@ test('clicking a component in the plan or 3D highlights its quotation lines',asy
 })
 
 test('a quotation line cuts away the roof and highlights its components',async({page})=>{
- test.setTimeout(90_000)
+ test.setTimeout(45_000)
  await page.goto('/')
  await page.getByLabel('6-digit code').fill('123456')
  await page.getByRole('button',{name:'Sign in'}).click()

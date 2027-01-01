@@ -10,7 +10,7 @@ import {editAndShow} from '../utils/spotlight.js'
 import {indiaChecks} from '../utils/indiaChecks.js'
 import {viewLink} from '../utils/share.js'
 import {roomAt} from '../utils/rooms.js'
-import {onLevel} from '../utils/geometry.js'
+import {onLevel,editOpening,len} from '../utils/geometry.js'
 
 // IN-198 words used locally for the same rooms and fittings
 const TERMS={
@@ -18,6 +18,17 @@ const TERMS={
  West:{'Pooja room':'Devghar',Verandah:'Osari',Courtyard:'Angan',Loft:'Maal',Sunshade:'Chajja',Sitting:'Diwankhana'},
  South:{'Pooja room':'Pooja arai',Verandah:'Thinnai',Courtyard:'Mutram',Loft:'Paran',Sunshade:'Sunshade',Sitting:'Koodam'},
  East:{'Pooja room':'Thakur ghar',Verandah:'Baranda',Courtyard:'Uthon',Loft:'Chilekotha',Sunshade:'Karnish',Sitting:'Boithak khana'}
+}
+// Width and position of one door or window. Committed on Enter or on leaving the field.
+function OpeningSize({o,name}){
+ const {home,edit}=useHome(), [error,setError]=useState(''), w=home.walls.find(w=>w.id===o.wall)
+ if(!w)return null
+ const field=(key,label,value)=>{const shown=value.toFixed(2)
+  const commit=e=>{if(e.target.value===shown)return setError('')
+   const r=editOpening(home,o.id,{[key]:e.target.value===''?NaN:Number(e.target.value)});setError(r.error||'')
+   if(r.home)edit(()=>r.home);else e.target.value=shown}
+  return <label>{label} <input key={shown} type="number" step=".05" defaultValue={shown} aria-label={`${name} ${label.toLowerCase()}`} onBlur={commit} onKeyDown={e=>e.key==='Enter'&&commit(e)}/></label>}
+ return <span>{field('width','Width (m)',o.width)}{field('at','Position (m)',o.t*len(w))}{error&&<em role="alert">{error}</em>}</span>
 }
 export default function Backlog(){
  const {home,selected,level,edit,select}=useHome(), v=useView(), [link,setLink]=useState(''), [qr,setQr]=useState(''), [note,setNote]=useState('')
@@ -66,7 +77,8 @@ export default function Backlog(){
        {pick(`Door ${i+1} motif`,o.motif||'',motif=>patch(o.id,{motif}),[['','None'],['om','Om'],['swastik','Swastik'],['lotus','Lotus'],['sun','Sun']])}
        <label><input type="checkbox" checked={!!o.brass} onChange={e=>patch(o.id,{brass:e.target.checked})}/>Brass strip</label>
        <label><input type="checkbox" checked={!!o.step} onChange={e=>patch(o.id,{step:e.target.checked})}/>Threshold step</label></>
-      :<button onClick={()=>patch(o.id,{width:1.2,height:.9,sill:1.05,hatch:true})}>{o.hatch?'Pass-through hatch':'Make pass-through hatch'}</button>}</div>)}</div>
+      :<button onClick={()=>patch(o.id,{width:1.2,height:.9,sill:1.05,hatch:true})}>{o.hatch?'Pass-through hatch':'Make pass-through hatch'}</button>}
+       <OpeningSize o={o} name={`${o.kind} ${i+1}`}/></div>)}</div>
    <div><h2>Indian home advice</h2><p>Indicative only.</p>
     {checks.length?checks.map((c,i)=><button key={i} onClick={()=>CATALOG[home.items.find(x=>x.id===c.id)?.type]&&select(c.id)}>{c.req}: {c.text}</button>):<p>No advice for this floor.</p>}</div></section></>
 }

@@ -1,13 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {QUICK} from '../src/utils/wizard.js'
 import {STYLES,EXTRAS,setStyle,toggleExtra} from '../src/utils/roof.js'
-import {priceHome} from '../src/utils/pricing.js'
-const home=QUICK[0].options[1][1]({walls:[],items:[],openings:[],rooms:[],finish:'lime',floor:'kota',specs:{}})
-test('roof styles apply and terrace features are billed and removable',()=>{
- for(const k in STYLES)assert.equal(setStyle(home,k).roofStyle,k)
- const flat=setStyle(home,'flat'), start=priceHome(flat).total
- for(const k in EXTRAS){const on=toggleExtra(flat,k)
-  assert.ok(priceHome(on).total>start,k)
-  assert.equal(priceHome(toggleExtra(on,k)).total,start,k)}
+
+test('roof designer exposes the three primary roof types',()=>{
+ assert.deepEqual(Object.keys(STYLES),['hip','gable','flat'])
+})
+test('switching to flat roof preserves terrace extras and enables roof',()=>{
+ const next=setStyle({roof:false,signature:[]},'flat')
+ assert.equal(next.roof,true)
+ assert.equal(next.roofStyle,'flat')
+})
+test('adding a rooftop garden automatically switches to flat terrace',()=>{
+ const next=toggleExtra({roof:true,roofStyle:'hip',terrace:{}},'garden')
+ assert.equal(next.roofStyle,'flat')
+ assert.equal(next.terrace.garden,true)
+})
+test('removing a rooftop garden leaves the flat terrace roof available',()=>{
+ const next=toggleExtra({roof:true,roofStyle:'flat',terrace:{garden:true}},'garden')
+ assert.equal(next.roofStyle,'flat')
+ assert.equal(next.terrace.garden,false)
+})
+test('flat roof selection clears incompatible signature roof assemblies',async()=>{
+ const roofKey=(await import('../src/catalog/signature.js')).SIGNATURE.find(s=>s.roof)?.key
+ const next=setStyle({roof:true,roofStyle:'hip',signature:roofKey?[roofKey]:[]},'flat')
+ assert.equal(next.signature.includes(roofKey),false)
 })

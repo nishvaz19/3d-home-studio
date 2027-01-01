@@ -23,6 +23,9 @@ body.dark{background:#1d2420;color:#e6ebe5}body.dark .top{background:#5c3222}
 @media print{body.doc-open #root{display:none}.doc{position:static;padding:0}.doc-actions{display:none}tr{break-inside:avoid}}
 body.blueprint svg{background:#fff}body.blueprint svg rect{fill:none!important;stroke:#000!important;stroke-width:.03}body.blueprint svg line{stroke:#000!important}body.blueprint svg text{fill:#000}
 .opening-size{display:none}body.blueprint .opening-size{display:inline}
+.wall-dimension{font-size:.16px;fill:#5c6663;paint-order:stroke;stroke:#fff;stroke-width:.055px;stroke-linejoin:round}
+.room-name{font-size:.34px;font-weight:700;letter-spacing:.025px;fill:#273b3a;paint-order:stroke;stroke:#fff;stroke-width:.09px;stroke-linejoin:round}
+.room-area{font-size:.22px;fill:#58635f;paint-order:stroke;stroke:#fff;stroke-width:.06px;stroke-linejoin:round}
 @media print{body.blueprint:not(.doc-open) main .view{display:none}body.blueprint:not(.doc-open) main svg{height:90vh}}
 .prereno{position:fixed;inset:5vh 5vw;z-index:50;overflow:auto;padding:16px;background:Canvas;color:CanvasText;border:1px solid;border-radius:8px}
 .prereno div[data-code]{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0;border-bottom:1px solid #8884}
@@ -102,3 +105,79 @@ tr.hit td{background:#ffe7ad;color:#2a211c}
 .picked{border-color:#c62828;background:#fff1f0}
 tr.hit{outline:2px solid #c62828;outline-offset:-2px;background:#fff1f0}
 button:focus-visible,summary:focus-visible{outline-color:#c62828}
+
+/* Architectural presentation modes: the same measured geometry, three drawing finishes. */
+.architectural-plan{background:#f4efe2;color:#49372b}
+.architectural-plan .plan-canvas{fill:#f4efe2;stroke:none}
+.architectural-plan.plan-vintage{background:#eee5d2}
+.architectural-plan.plan-vintage .room-name{fill:#3e3025;stroke:#f7f0df}
+.architectural-plan.plan-vintage .room-area{fill:#725d48;stroke:#f7f0df}
+.architectural-plan.plan-vintage .wall-dimension{fill:#725d48}
+.architectural-plan.plan-luxury{background:#f1e5c9}
+.architectural-plan.plan-luxury .plan-canvas{fill:#f1e5c9}
+.architectural-plan.plan-luxury .room-name{fill:#51351f;stroke:#fbf3df}
+.architectural-plan.plan-luxury .room-area{fill:#85613b;stroke:#fbf3df}
+.architectural-plan.plan-luxury .wall-dimension{fill:#785634}
+.architectural-plan.plan-blueprint{background:#edf3f8}
+.architectural-plan.plan-blueprint .plan-canvas{fill:#edf3f8}
+.architectural-plan.plan-blueprint .room-name{fill:#183653;stroke:#fff}
+.architectural-plan.plan-blueprint .room-area,.architectural-plan.plan-blueprint .wall-dimension{fill:#315879;stroke:#fff}
+.architectural-plan .overall-dimensions,.architectural-plan .plan-scale{color:#68513c}
+.architectural-plan.plan-blueprint .overall-dimensions,.architectural-plan.plan-blueprint .plan-scale{color:#173b5d}
+.architectural-plan .overall-dimensions text,.architectural-plan .plan-scale text{font-size:.19px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:.06px}
+.architectural-plan .plan-scale path{stroke:currentColor}
+/* Always-available roof and rooftop controls in the main drafting toolbar. */
+.roof-control{display:flex;align-items:center;gap:5px;font-weight:600}
+.roof-control select{min-width:125px}
+.roof-extras{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;padding:3px 8px;border:1px solid #b8a78b;border-radius:8px;background:#f7f1e6}
+.roof-extras label{display:flex;align-items:center;gap:4px;font-size:.88rem}
+
+/* Mini-drafter vector sheet preview and controls */
+.drafter{display:grid;gap:10px;padding:12px;border:1px solid #b8aa94;border-radius:8px;background:#f7f2e8;color:#352d25}.drafter h2{margin:0}.drafter .bar{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.drafter label{display:flex;gap:5px;align-items:center;font-size:12px}.drafter-preview{overflow:auto;max-height:540px;background:#ddd7cc;padding:10px;border:1px solid #b9ae9d}.drafter-preview svg{display:block;width:100%;height:auto;max-width:100%;background:white;box-shadow:0 2px 8px #0002}.drafter p{font-size:12px;margin:0}.drafter button{padding:7px 10px;border:1px solid #8e806e;border-radius:5px;background:#fffaf0;color:#34291f}
+/* Mini-Drafter infrastructure and live RFQ estimate */
+.drafter-infrastructure{border:1px solid #b8aa94;border-radius:7px;padding:10px;background:#fffaf0;display:grid;gap:9px}
+.drafter-infrastructure summary{font-weight:700;cursor:pointer;color:#49372b}
+.drafter-infrastructure input[type=number],.drafter-infrastructure select{max-width:145px;padding:5px;border:1px solid #b8aa94;border-radius:4px;background:#fff}
+.drafter-live-quote{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:10px 12px;border:1px solid #b8aa94;border-left:4px solid #8b674a;border-radius:6px;background:#fffaf0;color:#352d25}
+.drafter-live-quote span{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums}
+.drafter-live-quote small{grid-column:1/-1;color:#6b5d50}
+
+/* Flagship unified project workspace: clear actions, consistent hierarchy, no hidden tool hunt. */
+.flagship-workspace{display:grid;gap:14px;padding:12px 0 22px}
+.workspace-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 17px;border:1px solid #d8c8b4;border-radius:10px;background:linear-gradient(120deg,#f7f0e4,#fffdf8);color:#382d25}
+.workspace-intro h2{font-size:clamp(18px,2vw,25px);margin:4px 0 5px;line-height:1.2}
+.workspace-intro p{margin:0;max-width:680px;font-size:13px;color:#6a5d50}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;color:#8b4a32}
+.workspace-total{flex:none;font-size:clamp(18px,2vw,25px);font-variant-numeric:tabular-nums;color:#315d45;text-align:right}
+.workspace-total small{display:block;font-size:10px;font-weight:600;color:#6a5d50}
+.workspace-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0}
+.workspace-actions button{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;align-content:center;align-items:center;gap:3px 8px;min-height:82px;padding:11px;border:1px solid #d5c8b7;border-radius:9px;background:#fffdf9;color:#382d25;text-align:left;cursor:pointer}
+.workspace-actions button:hover,.workspace-actions button:focus-visible{border-color:#986044;background:#fbf4e9;outline:2px solid #986044;outline-offset:1px}
+.workspace-actions .action-index{grid-row:1/3;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#eee3d3;color:#75452f;font-size:11px;font-weight:800}
+.workspace-actions b{font-size:13px}.workspace-actions small{font-size:10px;line-height:1.35;color:#6e6258}
+.drafter{scroll-margin-top:12px}.drafter-workstep{display:grid;gap:9px;padding:12px;border:1px solid #d8c8b4;border-radius:9px;background:#fffdf9;scroll-margin-top:12px}
+.workstep-heading{display:flex;align-items:flex-start;gap:10px}.workstep-heading>span{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;background:#eadbc9;color:#70442e;font-weight:800;font-size:11px}.workstep-heading h3{margin:0;font-size:15px;color:#3d3027}.workstep-heading p{margin:3px 0 0;color:#75675a;font-size:11px}
+.workspace-roof-grid{display:grid;grid-template-columns:minmax(170px,240px) 1fr;gap:12px;align-items:center}.workspace-roof-grid>label{display:grid;gap:5px;font-size:12px;font-weight:650}.workspace-roof-grid select{max-width:100%;min-height:36px}.roof-feature-list{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.roof-feature-list label{font-size:11px}.roof-feature-list small{color:#77695d;font-size:11px}
+.workspace-roof-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.workspace-roof-actions button{min-height:40px;font-weight:700}.workspace-roof-actions button[aria-pressed=true]{background:#7b4b35;color:white;border-color:#7b4b35}
+.workspace-estimate-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.workspace-estimate-actions strong{font-size:20px;color:#315d45;margin-right:auto;font-variant-numeric:tabular-nums}.workspace-open{width:100%;padding:12px;text-align:left}
+@media(max-width:900px){.workspace-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-intro{align-items:flex-start}.workspace-roof-grid{grid-template-columns:1fr}.workspace-roof-actions{grid-template-columns:1fr}}
+@media(max-width:480px){.workspace-intro{display:grid}.workspace-total{text-align:left}.workspace-actions{grid-template-columns:1fr}.workspace-actions button{min-height:65px}.workspace-estimate-actions{display:grid;grid-template-columns:1fr}.workspace-estimate-actions strong{margin:0}}
+
+/* Independent drafting notes, schedules and saved design alternatives. */
+.drafter-annotation-editor,.drafter-revisions,.drafter-schedule-preview,.drafter-validation{display:grid;gap:8px;padding:10px;border:1px solid #d8c8b4;border-radius:7px;background:#fffaf0}
+.drafter-annotation-editor>label,.drafter-revisions>label{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.drafter-annotation-editor input,.drafter-revisions input,.drafter-revisions select{max-width:100%;min-width:90px;padding:6px;border:1px solid #b8aa94;border-radius:4px;background:#fff;color:#352d25}
+.drafter-annotation-editor ul,.drafter-validation ul{display:grid;gap:6px;margin:0;padding-left:18px}
+.drafter-annotation-editor li{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.drafter-annotation-editor li>input{flex:1 1 180px}
+.drafter-validation li{font-size:12px}
+.drafter-infrastructure .bar>label{display:grid;gap:4px;align-items:start}
+.drafter-infrastructure .bar small{font-size:10px;color:#6b5d50}
+.drafter-infrastructure .bar input:not([type=checkbox]){max-width:220px}
+.drafter-mep-editor{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #c9bda9;border-radius:8px;background:rgba(255,255,255,.55)}
+.drafter-mep-editor p{margin:0;color:#756b5d;font-size:.88rem}
+.drafter-mep-editor ul{display:grid;gap:6px;margin:0;padding-left:18px}
+.drafter-mep-editor li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.drafter-mep-editor select{max-width:100%;min-width:180px;padding:6px;border:1px solid #b8aa94;border-radius:4px;background:#fff;color:#352d25}
+.revision-diff{display:grid;gap:5px;padding:9px;border:1px solid #c9bda9;border-radius:6px;background:rgba(255,255,255,.45)}
+.revision-diff ul{display:grid;gap:4px;margin:0;padding-left:18px}

@@ -6,7 +6,11 @@ import {useStudio} from '../store/useStudio.js'
 const PACKS={'Malibu Modernist':['lime','teak_plank',['infinity_pool','fire_pit','glass_pocket_doors','outdoor_sofa_set','grand_piano']],
  'Miami Vice Glam':['ivory','terrazzo',['infinity_pool','swim_bar','neon_sign_wall','dj_booth','hypercar']],
  'Vegas Penthouse':['sage','makrana_white',['poker_table','bar_counter','crystal_chandelier','arcade','helipad']],
- 'Beverly Hills Estate':['ivory','makrana_white',['formal_french_garden','motor_court_fountain','theatre_row','wine_vault','tennis_court']]}
+ 'Beverly Hills Estate':['ivory','makrana_white',['formal_french_garden','motor_court_fountain','theatre_row','wine_vault','tennis_court']],
+ 'Hacienda del Sol':['ivory','jaisalmer',['formal_french_garden','motor_court_fountain','infinity_pool','outdoor_sofa_set','fire_pit']],
+ 'Mediterranean Heritage':['lime','teak_plank',['glass_pocket_doors','outdoor_sofa_set','infinity_pool','crystal_chandelier','fire_pit']],
+ 'French Country Estate':['ivory','makrana_white',['formal_french_garden','crystal_chandelier','grand_piano','wine_vault','outdoor_sofa_set']],
+ 'English Manor':['sage','teak_plank',['formal_french_garden','motor_court_fountain','grand_piano','wine_vault','fire_pit']]}
 const names=keys=>CRIBS.filter(c=>keys.includes(c[0]))
 // Printable pitch deck: the current 3D view plus the chosen features. The browser's print dialog saves it as PDF.
 function pitch(home,keys){

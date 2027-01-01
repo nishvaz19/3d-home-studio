@@ -12,7 +12,9 @@
     "build:local": "npm run models && VITE_DATA_MODE=local vite build",
     "test": "node --test --test-timeout=45000 tests/*.test.js",
     "test:e2e": "npm run models && playwright test",
-    "test:coverage": "node --test --test-timeout=45000 --experimental-test-coverage --enable-source-maps --test-coverage-exclude='tests/**' --test-coverage-exclude='node_modules/**' --test-coverage-exclude='src/components/3d/**' --test-coverage-exclude='src/main.jsx' --test-coverage-lines=90 tests/*.test.js"
+    "test:coverage": "node --test --test-timeout=45000 --experimental-test-coverage --enable-source-maps --test-coverage-exclude='tests/**' --test-coverage-exclude='node_modules/**' --test-coverage-exclude='src/components/3d/**' --test-coverage-exclude='src/main.jsx' --test-coverage-lines=90 tests/*.test.js",
+    "test:all": "bash ./run-all.sh",
+    "test:golden": "bash ./run-all.sh golden"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",

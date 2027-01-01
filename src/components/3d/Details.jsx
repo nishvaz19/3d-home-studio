@@ -25,15 +25,35 @@ function doorTexture(style,motif){
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t
 }
 function Door({o:door,w,cut}){
- const o=cut?{...door,height:Math.min(door.height,1.2)}:door // match cutaway walls
+ const o=cut?{...door,height:Math.min(door.height,1.2)}:door
  const L=len(w), map=useMemo(()=>o.style||o.motif?doorTexture(o.style||'panelled',o.motif):null,[o.style,o.motif])
- const mesh=o.style==='mesh'
+ const mesh=o.style==='mesh',frame='#49372a',leaf=o.style==='teak'?'#80502d':o.style==='carved'?'#70452b':'#a17a53'
  return <group position={[w.x1+(w.x2-w.x1)*o.t,0,w.z1+(w.z2-w.z1)*o.t]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
-  {/* IN-099 a sliding mesh door slides along the wall; other doors stand ajar */}
-  {map&&(mesh?<mesh position={[o.width*.45,o.height/2,T/2+.04]}><boxGeometry args={[o.width,o.height,.02]}/><meshStandardMaterial map={map} transparent opacity={.6}/></mesh>
-   :<group position={[-o.width/2,0,0]} rotation-y={-1.2}><mesh position={[o.width/2,o.height/2,0]} castShadow><boxGeometry args={[o.width,o.height,.05]}/><meshStandardMaterial map={map}/></mesh></group>)}
+  {/* Complete opening assembly: jambs, head, sill/threshold, leaf, hinges and hardware. */}
+  {[-1,1].map(side=><mesh key={side} position={[side*(o.width/2-.035),o.height/2,T/2+.025]} castShadow><boxGeometry args={[.07,o.height+.035,.09]}/><meshStandardMaterial color={frame} roughness={.55}/></mesh>)}
+  <mesh position={[0,o.height+.015,T/2+.025]} castShadow><boxGeometry args={[o.width+.07,.07,.09]}/><meshStandardMaterial color={frame}/></mesh>
+  {mesh?<mesh position={[0,o.height/2,T/2+.04]}><boxGeometry args={[o.width-.05,o.height-.04,.025]}/><meshStandardMaterial map={map||undefined} color="#9ba4a7" transparent opacity={.72}/></mesh>
+   :<group position={[-o.width/2+.045,0,T/2+.07]} rotation-y={-1.12}>
+    <mesh position={[o.width/2-.045,o.height/2,0]} castShadow><boxGeometry args={[Math.max(.05,o.width-.09),o.height-.08,.055]}/><meshStandardMaterial map={map||undefined} color={leaf} roughness={.7}/></mesh>
+    <mesh position={[o.width-.14,o.height*.48,.045]}><sphereGeometry args={[.035,12,10]}/><meshStandardMaterial color={o.brass?'#d6ad52':'#343434'} metalness={.75}/></mesh>
+    {[.18,.5,.82].map(y=><mesh key={y} position={[.045,o.height*y,.045]}><boxGeometry args={[.035,.11,.025]}/><meshStandardMaterial color="#c49b58" metalness={.7}/></mesh>)}
+    {[.2,.5,.8].map(y=><mesh key={'hinge'+y} position={[.035,o.height*y,-.005]}><boxGeometry args={[.07,.1,.035]}/><meshStandardMaterial color="#b6a47f" metalness={.7}/></mesh>)}
+   </group>}
   {o.brass&&<mesh position-y={.012}><boxGeometry args={[Math.min(o.width,L),.015,T+.02]}/><meshStandardMaterial color="#c9a227" metalness={.9} roughness={.3}/></mesh>}
   {o.step&&<mesh position-y={.05} receiveShadow><boxGeometry args={[o.width+.2,.1,T+.2]}/><meshStandardMaterial color="#8d877c"/></mesh>}
+ </group>
+}
+function WindowAssembly({o,w,cut}){
+ const sill=Number(o.sill)||0,h=cut?Math.max(0,Math.min(o.height,1.2-sill)):o.height
+ if(!h)return null
+ const mullions=Math.max(1,Math.min(4,Math.round(o.width/0.8)))
+ return <group position={[w.x1+(w.x2-w.x1)*o.t,sill,w.z1+(w.z2-w.z1)*o.t]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
+  <mesh position={[0,h/2,0]}><boxGeometry args={[o.width-.08,h-.08,.025]}/><meshPhysicalMaterial color="#a9d9e8" transparent opacity={.32} roughness={.12} metalness={.08}/></mesh>
+  {[-1,1].map(side=><mesh key={side} position={[side*(o.width/2-.035),h/2,T/2+.025]} castShadow><boxGeometry args={[.07,h,.09]}/><meshStandardMaterial color="#e7e2d8" metalness={.15}/></mesh>)}
+  {[0,1].map(side=><mesh key={side} position={[0,side?h-.035:.035,T/2+.025]} castShadow><boxGeometry args={[o.width,.07,.09]}/><meshStandardMaterial color="#e7e2d8"/></mesh>)}
+  {Array.from({length:mullions-1},(_,i)=><mesh key={i} position={[-o.width/2+(i+1)*o.width/mullions,h/2,T/2+.035]}><boxGeometry args={[.035,h-.1,.07]}/><meshStandardMaterial color="#d9d4c9"/></mesh>)}
+  <mesh position={[0,.015,T/2+.08]}><boxGeometry args={[o.width+.12,.07,.18]}/><meshStandardMaterial color="#d9d4c9"/></mesh>
+  <mesh position={[0,h/2,T/2+.075]}><boxGeometry args={[o.width+.12,.025,.035]}/><meshStandardMaterial color="#c6c0b5"/></mesh>
  </group>
 }
 // IN-145: sunshade on the outer face of each window.
@@ -50,7 +70,7 @@ function Target({o,w,cut,on}){
 }
 export function Openings({h,b,chhajja,cut,on}){
  return h.openings.map(o=>{const w=h.walls.find(w=>w.id===o.wall);if(!w)return null
-  return <group key={o.id} userData={{pick:{id:o.id}}}>{o.kind==='door'?<Door o={o} w={w} cut={cut}/>:chhajja&&!cut&&<Chhajja o={o} w={w} b={b}/>}<Target o={o} w={w} cut={cut} on={on(o.id)}/></group>})
+  return <group key={o.id} userData={{pick:{id:o.id}}}>{o.kind==='door'?<Door o={o} w={w} cut={cut}/>:<><WindowAssembly o={o} w={w} cut={cut}/>{chhajja&&!cut&&<Chhajja o={o} w={w} b={b}/>}</>}<Target o={o} w={w} cut={cut} on={on(o.id)}/></group>})
 }
 // Exploded view, eased the same way the truck studio spreads its modules.
 export function Spread({y,children}){

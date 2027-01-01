@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {useHome} from '../store/useHome.js'
 import {total,summary} from '../utils/business.js'
-const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN')
+const inr=n=>(Math.round(n)<0?'-':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN')
 export default function Business({rows,grand}){
  const {home,edit}=useHome(), biz=home.biz||{}, {quotes=[],orders=[]}=biz, [supplier,setSupplier]=useState('')
  const set=patch=>edit(h=>({...h,biz:{...h.biz,...patch}}))

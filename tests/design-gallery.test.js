@@ -4,15 +4,15 @@ import {readFile} from 'node:fs/promises'
 import {SIGNATURE} from '../src/catalog/signature.js'
 import {toggleDesign,isOn} from '../src/utils/signature.js'
 
-const README=new URL('../README.md',import.meta.url)
+const GALLERY=new URL('../docs/design-gallery.md',import.meta.url)
 const bounds={x1:0,x2:12,z1:0,z2:10}
 
-test('every unique README design-gallery WebP has a selectable 3D component',async()=>{
- const md=await readFile(README,'utf8'), gallery=md.split('## Design gallery')[1]
+test('every unique design-gallery WebP has a selectable 3D component',async()=>{
+ const md=await readFile(GALLERY,'utf8'), gallery=md.split('## Design gallery')[1]
  const refs=[...new Set([...gallery.matchAll(/public\/designs\/([A-Za-z0-9-]+\.webp)/g)].map(m=>m[1]))]
  const mapped=new Set(SIGNATURE.map(s=>s.img&&`${s.img}.webp`).filter(Boolean))
- assert.equal(refs.length,70,'the README gallery should retain its 70 unique references')
- assert.deepEqual(refs.filter(x=>!mapped.has(x)),[],'all README gallery references must map to a design component')
+ assert.equal(refs.length,70,'the design gallery should retain its 70 unique references')
+ assert.deepEqual(refs.filter(x=>!mapped.has(x)),[],'all design-gallery references must map to a design component')
 })
 
 test('gallery components have unique keys, real generated geometry and image previews',()=>{

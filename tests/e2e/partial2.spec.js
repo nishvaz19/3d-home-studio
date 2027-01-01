@@ -5,7 +5,7 @@ test.use({baseURL:'http://127.0.0.1:4173'})
 test.beforeEach(async({page})=>{
  await page.goto('/')
  await page.getByLabel('6-digit code').fill('123456')
- await page.getByRole('button',{name:'Sign in'}).click()
+ await page.getByRole('button',{name:'Sign in'}).click();await page.locator('.side .tabs').getByRole('button',{name:'Design',exact:true}).click()
 })
 const ITEMS=['Dado niche','Drying rack','Washer dryer stack','Balcony mesh','Plant wall','Inverter unit','Cylinder cage','Bistro set','Garden tap','Under stair storage','Storage trunk','Steel almirah','DB cover panel','Linen closet','Utility tall cabinet','Bar unit','Jhula swing','Diwan','Brass urli','Samai lamp','Jaali partition','Wall painting','Dhurrie carpet','Tulsi vrindavan','Charpai','Air conditioner','AC outdoor unit','Footlight','False ceiling light','WiFi router','Wall sconce','MCB box','RCC column','RCC beam','Ceiling fan','Gas lift shutter']
 for(const name of ITEMS)test(`${name} can be added`,async({page})=>{

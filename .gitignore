@@ -10,3 +10,7 @@ playwright-report
 test-reports
 
 .e2e-state
+
+test-baseline/run.log
+test-baseline/run.pid
+test-baseline/fail-*.log
