@@ -64,7 +64,7 @@ export default function Plan({tool,zoom=1,feet,floorVisible=true}){
  const touches=useRef(new Map()), [pinch,setPinch]=useState(1), z=zoom*pinch
  const spread=()=>{const [a,b]=[...touches.current.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
  const track=e=>{if(e.pointerType!=='touch')return;const before=touches.current.size===2?spread():0;touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
-  if(before){setDrag(null);setPinch(v=>Math.min(4,Math.max(.4,v*spread()/before)))}}
+  if(before){const ratio=spread()/before;setDrag(null);setPinch(v=>Math.min(4,Math.max(.4,v*ratio)))}} // measure now: a finger may lift before the updater runs
  const lift=e=>touches.current.delete(e.pointerId)
  const outline=exteriorLoop(home.walls), finish=FLOORS[all.floor]||FLOORS.tile, pattern=floorPattern(all.floor||'tile',finish)
  const floorPath=outline?.length?`M ${outline.map(p=>`${p.x} ${p.z}`).join(' L ')} Z`:null

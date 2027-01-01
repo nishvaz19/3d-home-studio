@@ -101,3 +101,21 @@ Playwright feature journeys should use stable IDs in their test titles
 failures, skipped tests, unrun tests, and flows with no implementation. A flow is
 not considered passed merely because its ID appears in source code.
 
+
+## Diagnosing a runtime problem
+
+The app keeps a step log (clicks, edits, undo/redo, errors, last design) in the browser. While you are signed in to a server, it also sends that log to `POST /api/diagnostics`. Only an admin can read it (`GET /api/diagnostics`). The server keeps it in memory, so a restart clears it.
+
+1. Start the app (`npm run dev` or `./run.sh`), open it on any device, sign in and reproduce the problem.
+2. Before restarting, run on the server: `CODE=<admin code> ./diagnostics.sh`
+3. Share the file `diagnostics-logs/report-*.txt`. Check it for private details first.
+
+The report holds the activity log plus `docker compose ls`, `ps` and `logs`. The Docker parts are only useful with `./run.sh`; `npm run dev` terminal output is not captured.
+
+| Need | Command |
+|---|---|
+| `ADMIN_CODE` is set in `.env` | `./diagnostics.sh` |
+| App on another address | `API=http://host:port CODE=<admin code> ./diagnostics.sh` |
+| No server (static build) | In the app: File > Download activity log, then `./diagnostics.sh home-studio-log.txt` |
+| Replay 3 BHK quotation on a test server | `./diagnostics.sh replay` |
+| Click through yourself in a recorded browser (needs a screen) | `CODE=<code> ./diagnostics.sh watch <url>` |

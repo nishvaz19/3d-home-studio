@@ -3,7 +3,7 @@ import {randomBytes,randomInt,randomUUID} from 'node:crypto'
 import {hashCode} from './store.js'
 
 export function createApp(store,{admin,trustProxy=false}={}){
- const sessions=new Map(), fails=new Map()
+ const sessions=new Map(), fails=new Map(), reports=new Map() // latest activity log of each user, in memory only
  return createServer(async(req,res)=>{
   const send=(code,body={})=>{res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body))}
   try{
@@ -27,6 +27,8 @@ export function createApp(store,{admin,trustProxy=false}={}){
    const me=sessions.get(req.headers.authorization?.slice(7))
    if(!me||me.until<Date.now())return send(401,{error:'Sign in again.'})
    const users=await store.users()
+   if(route==='POST /api/diagnostics'){if(typeof body?.log!=='string')return send(400);reports.set(me.id,{user:me.role,at:new Date().toISOString(),log:body.log.slice(-2e5)});return send(200)}
+   if(route==='GET /api/diagnostics')return me.role==='admin'?send(200,[...reports.values()]):send(403)
    if(route==='GET /api/users')return me.role==='customer'?send(403):send(200,users.map(({id,name,role})=>({id,name,role})))
    if(route==='POST /api/users'){
     if(me.role!=='admin')return send(403)

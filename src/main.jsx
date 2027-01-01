@@ -1,3 +1,4 @@
+import {downloadLog} from './utils/activity.js'
 import {SIGNATURE} from './catalog/signature.js'
 import {isOn} from './utils/signature.js'
 import {picture} from './utils/image.js'
@@ -77,7 +78,7 @@ function App(){
  return <div className="studio">
   <header className="top"><h1>3D Home Studio</h1>
    <button onClick={s.undo}>{t_('Undo')}</button><button onClick={s.redo}>{t_('Redo')}</button>
-   <details className="menu"><summary>File</summary><div>
+   <details className="menu"><summary>File</summary><div><button onClick={downloadLog}>Download activity log</button>
     <button onClick={()=>file('home.json',JSON.stringify(home))}>{t_('Save project')}</button>
     <label>{t_('Open project')}<input type="file" accept=".json" onChange={load}/></label>
     <button onClick={()=>(p=>save(p.download,p.href))(picture(document.querySelector('canvas'),'home'))}>{t_('Save picture')}</button></div></details></header>
