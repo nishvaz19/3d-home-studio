@@ -8,6 +8,8 @@ import {SPECS,doubleArea} from './upgrades.js'
 import {bom,bounds,setH,setT,H,T} from './geometry.js'
 import {parseRoute,routeLength} from './siteRoutes.js'
 import {roofZones} from './roof.js'
+import {BATH_LIST,BATH_TILES} from '../catalog/bath.js'
+import {tiledRooms,tilePanels,tileArea} from './bathTiles.js'
 
 export const FEES={design:5,contingency:5,gst:18}
 export const WARRANTY_YEARS=1
@@ -23,6 +25,7 @@ const BASE={parapet:1400,terrace_garden:2600,terrace_pergola:65000,terrace_solar
  glass_slider:42000,mezzanine:85000,skylight:24000,powder_room:65000,stilt_bay:55000,french_window:26000,safety_door:30000,smart_lock:14000}
 const AREA={'floor-kota':900,'floor-wood':2600,'floor-tile':950,'floor-terrazzo':1800,'floor-chettinad':1700,'floor-athangudi_tile':1900,'floor-makrana_white':3200,'floor-jaisalmer':1300,'floor-anti_skid_tile':1000,'floor-teak_plank':4200}
 for(const c of CRIBS)BASE[c[0]]=c[3]
+for(const i of BATH_LIST)BASE[i.key]=i.rate
 for(const s of SIGNATURE)BASE['sig_'+s.key]=s.rate
 export function rateFor(key){
  if(key==='false_ceiling')return 1200
@@ -30,6 +33,7 @@ export function rateFor(key){
  if(key==='double_height')return BASE.masonry
  if(PR[key])return PR[key].rate
  if(BASE[key])return BASE[key]
+ if(key.startsWith('tile-'))return BATH_TILES[key.slice(5)]?.rate||1500
  if(key.startsWith('paint-'))return /stone|brick|wood|teak|damask|venetian|laterite|cladding|board|shingle/.test(key)?520:180
  if(key.startsWith('floor-'))return AREA[key]||(/marble|granite|plank/.test(key)?2800:1200)
  const c=CATALOG[key]; if(!c)return 1000
@@ -84,6 +88,8 @@ function price(home){
  for(const s of SIGNATURE)if(home.signature?.includes(s.key)&&(!s.roof||home.roofStyle===s.roof))add('sig_'+s.key,s.name,'no',1)
  if(home.falseCeiling)add('false_ceiling','Gypsum false ceiling','m²',floors[0])
  add('double_height','Double-height wall masonry','m²',doubleArea(home))
+ for(const r of tiledRooms(home)){const {tile,height}=home.bathTiles[r.id],spec=BATH_TILES[tile]
+  if(spec)add('tile-'+tile,`${r.name} wall tiles: ${spec.name} (+10%)`,'m²',tileArea(tilePanels(home,r,height))*1.1)}
  const lines=rows.map(r=>{const rate=own[r.key]>0?+own[r.key]:rateFor(r.key);return {...r,rate,amount:Math.round(r.qty*rate)}})
  const subtotal=lines.reduce((n,r)=>n+r.amount,0), pct=p=>v=>Math.round(v*p/100)
  const discount=pct(Math.min(50,Math.max(0,+home.biz?.costing?.discount||0)))(subtotal), net=subtotal-discount

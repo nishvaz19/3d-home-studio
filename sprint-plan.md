@@ -1,5 +1,14 @@
 # Sprint plan
 
+Requirements and their build status are in `docs/requirements.md`. This file is the delivery plan. The 250-scenario acceptance audit is in `feature-checklist.md`.
+
+## Where things stand (1 Jan 2027)
+
+- Requirements: listed as built. "Built" or "Built, untested" does not mean accepted in a browser, and some items are only a box model or colour.
+- Acceptance audit: 3 Pass, 15 Partial, 232 Not run. The sprint exit criteria below are therefore not yet met.
+- Automated baseline: 76 chunks passed. Changes made after that run (pinch fix, activity log and diagnostics, quotation summary and grouped cost list) are outside it; only the unit tests and selected browser specs were run on them.
+- Open defect: quotation PDF fails to print on the owner's setup. Not reproduced; the app now shows and logs the reason.
+
 ## Delivery objective
 
 Raise 3D Home Studio from a capable concept modeller to a dependable, coordinated design-development and contractor-RFQ workspace. Preserve the existing React/Vite architecture and current local/Vercel workflows. Prefer surgical changes and reuse existing geometry, pricing and persistence patterns; avoid unnecessary infrastructure.
@@ -17,7 +26,7 @@ Raise 3D Home Studio from a capable concept modeller to a dependable, coordinate
 
 - Verify geometry-to-plan/elevation/section synchronisation after wall, opening, floor and roof edits.
 - Improve room-loop diagnostics for gaps, overlaps, duplicate edges and unenclosed regions.
-- Complete independent annotation editing without mutating 3D geometry. Initial coordinate-based plan notes are implemented; drag handles remain.
+- Complete independent annotation editing without mutating 3D geometry. Coordinate-based plan notes with dragging on the plan are implemented; browser validation remains.
 - Validate section markers/cut positions, editable project title, layer visibility, door/window/wall schedule CSV, roof plan and eight-sheet drawing-set export.
 - Verify A3/A1 and supported scales with physical print checks; inspect exported SVG/PDF output.
 - Improve roof projection and clearly label unsupported construction-detail projections.

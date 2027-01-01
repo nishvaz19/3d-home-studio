@@ -9,6 +9,9 @@ import {useFrame,useThree} from '@react-three/fiber'
 import * as THREE from 'three'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
 import {len,T} from '../../utils/geometry.js'
+import {wallCanvas} from '../../utils/wallTexture.js'
+import {BATH_TILES} from '../../catalog/bath.js'
+import {tiledRooms,tilePanels} from '../../utils/bathTiles.js'
 import {useView} from '../../store/useView.js'
 
 const save=(name,href)=>Object.assign(document.createElement('a'),{download:name,href}).click()
@@ -100,6 +103,23 @@ export function Floor({name,color,w,d}){
  const map=useMemo(()=>floorMap(name,color,w,d),[name,color,w,d])
  useEffect(()=>()=>map.dispose(),[map])
  return <meshStandardMaterial key={map.uuid} map={map} roughness={/granite|marble/.test(name)?.2:.7}/>
+}
+export function WallFinish({finish,color,w,h,lit}){
+ const map=useMemo(()=>{const t=new THREE.CanvasTexture(wallCanvas(finish,color||'#f1efe6'));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(w,h);return t},[finish,color,w,h])
+ useEffect(()=>()=>map.dispose(),[map])
+ return <meshStandardMaterial key={map.uuid} map={map} roughness={.85} emissive={lit?'#8a5a00':'#000'}/>
+}
+// Ceramic wall tiles in labelled bathrooms
+function TilePanel({p,spec}){
+ const map=useMemo(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d')
+  g.fillStyle=spec.color;g.fillRect(0,0,128,128);g.fillStyle=spec.grout;g.fillRect(0,0,128,2);g.fillRect(0,0,2,128)
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(p.w/spec.tw,p.h/spec.th);t.offset.set(0,p.low/spec.th);return t},[spec,p.w,p.h,p.low])
+ useEffect(()=>()=>map.dispose(),[map])
+ return <mesh position={[p.x,p.y,p.z]} rotation-y={p.rot} receiveShadow><planeGeometry args={[p.w,p.h]}/><meshStandardMaterial key={map.uuid} map={map} roughness={.2}/></mesh>
+}
+export function BathTiles({home,level,max}){
+ return tiledRooms(home).filter(r=>(r.level||0)===level).map(r=>{const {tile,height}=home.bathTiles[r.id],spec=BATH_TILES[tile]
+  return spec&&<group key={r.id}>{tilePanels(home,r,Math.min(height,max)).map((p,i)=><TilePanel key={i} p={p} spec={spec}/>)}</group>})
 }
 // IN-146 verandah grills
 export function Grills({b}){

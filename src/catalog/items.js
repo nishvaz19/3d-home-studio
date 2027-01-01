@@ -2,6 +2,7 @@ import {CRIBS} from './cribs.js'
 import {BACKLOG_ITEMS,BACKLOG_MATERIALS} from './backlog.js'
 import {DESI_ITEMS} from './desi.js'
 import {DESI2_ITEMS} from './desi2.js'
+import {BATH_ITEMS} from './bath.js'
 // w,d,h in metres; clear = free depth needed in front
 const I=(name,w,d,h,color,clear)=>({name,w,d,h,color,clear})
 const S=(name,layer,w,d,h,color,y)=>({name,layer,w,d,h,color,y,clear:0})
@@ -46,6 +47,7 @@ export const CATALOG={
  ...BACKLOG_ITEMS,
  ...DESI_ITEMS,
  ...DESI2_ITEMS,
+ ...BATH_ITEMS,
  'mandir':I('Mandir',.9,.45,1.6,'#9a6236',.5),
  'jhula_swing':I('Jhula swing',1.8,.7,1.9,'#9a6236',.5),
  'diwan':I('Diwan',1.9,.9,.45,'#9a6236',.5),

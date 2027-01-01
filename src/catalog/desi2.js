@@ -38,6 +38,7 @@ const ROWS=[
  ['roof_gutter','165','Roof rain gutter','Plumbing',3,.15,.12,'#6b6e73',2.95],
  ['cove_led','183','Cove LED strip','Electrical',2.4,.08,.06,'#ffd27a',2.75],
  ['fluted_panel','184','Fluted wall panel','Wall',1.6,.08,2.4,'#3a3d40',1.2],
- ['cane_chair','185','Cane accent chair','',.65,.7,.85,'#b59a6a']
+ ['cane_chair','185','Cane accent chair','',.65,.7,.85,'#b59a6a'],
+ ['broom_cabinet','112','Broom and mop cabinet','',.6,.4,2.1,'#d8d2c4']
 ]
 export const DESI2_ITEMS=Object.fromEntries(ROWS.map(([k,,name,layer,w,d,h,color,y])=>[k,layer?{name,layer,w,d,h,color,y,clear:0}:{name,w,d,h,color,clear:.6}]))

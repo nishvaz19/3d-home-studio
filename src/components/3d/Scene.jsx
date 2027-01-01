@@ -10,7 +10,7 @@ import Extras3D from './Extras3D.jsx'
 import Motion from './Motion.jsx'
 import Living from './Living.jsx'
 import {useState,useEffect,useMemo,useRef,Suspense} from 'react'
-import {Openings,Spread,Rig,Compass,Floor,Grills,Flap} from './Details.jsx'
+import {Openings,Spread,Rig,Compass,Floor,Grills,Flap,WallFinish,BathTiles} from './Details.jsx'
 import {litBy} from '../../utils/pick.js'
 import {useView,camera} from '../../store/useView.js'
 import {sunPosition} from '../../utils/sun.js'
@@ -21,6 +21,7 @@ import * as THREE from 'three'
 import {useHome} from '../../store/useHome.js'
 import {len,T,H,onLevel,bounds,blocked} from '../../utils/geometry.js'
 import {CATALOG,FINISHES,FLOORS,MATERIALS} from '../../catalog/items.js'
+import {wallCanvas} from '../../utils/wallTexture.js'
 // NX-181 lighting scenes: [sky, light colour, ambient, sun]
 const MOODS={'Morning sun':['#ffe9c9','#fff1d0',.9,2.4],'Warm evening':['#f0b98a','#ffdcb4',1.7,1.3],'Diwali festival':['#241a3a','#ffb060',.35,.3],'Night mood':['#10162a','#8aa0ff',.25,.25]}
 function tiles(){
@@ -47,7 +48,15 @@ function Verandah({b,map}){
  return <group><mesh position={[b.x1+w/2,2.65,b.z2+1]} rotation-x={.25} castShadow><boxGeometry args={[w+.6,.08,2.2]}/><meshStandardMaterial map={map}/></mesh>
   {Array.from({length:n+1},(_,i)=><mesh key={i} position={[b.x1+i*w/n,1.2,b.z2+1.8]} castShadow><cylinderGeometry args={[.08,.1,2.4]}/><meshStandardMaterial color="#5c3a26"/></mesh>)}</group>
 }
-function Model({type,mat}){const {scene}=useGLTF(`/models/${type}.glb`,'/draco/');const copy=useMemo(()=>{const c=scene.clone();c.traverse(o=>{o.castShadow=true;if(o.isMesh&&MATERIALS[mat]){o.material=o.material.clone();const {color,...look}=MATERIALS[mat];Object.assign(o.material,look);if(color)o.material.color.set(color)}});return c},[scene,mat]);return <primitive object={copy}/>}
+// R47: white grain or weave map, tinted by the material colour; metals and glass stay smooth.
+const GRAIN={}
+function grain(mat){
+ const m=MATERIALS[mat]
+ if(m.metalness>.3||m.transparent)return null
+ if(!GRAIN[mat]){const t=new THREE.CanvasTexture(wallCanvas(mat,'#ffffff'));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;GRAIN[mat]=t}
+ return GRAIN[mat]
+}
+function Model({type,mat}){const {scene}=useGLTF(`/models/${type}.glb`,'/draco/');const copy=useMemo(()=>{const c=scene.clone();c.traverse(o=>{o.castShadow=true;if(o.isMesh&&MATERIALS[mat]){o.material=o.material.clone();const {color,...look}=MATERIALS[mat];Object.assign(o.material,look);o.material.map=grain(mat);if(color)o.material.color.set(color)}});return c},[scene,mat]);return <primitive object={copy}/>}
 // Bespoke spiral stair: individually modelled stone treads, a continuous centre
 // column, forged balusters and a smooth helical handrail (not a generic box GLB).
 function SpiralStaircase({height=3}){
@@ -164,7 +173,8 @@ export default function Scene({sun,cutaway,walk,before,roofVisible=true}){
       return <mesh key={w.id+wh+T+cuts.map(o=>[o.id,o.width,o.height,o.sill])} userData={{pick:{id:w.id}}} castShadow receiveShadow position={[(w.x1+w.x2)/2,wh/2,(w.z1+w.z2)/2]} rotation-y={-Math.atan2(w.z2-w.z1,w.x2-w.x1)}>
        <Geometry><Base><boxGeometry args={[L+T,wh,T]}/></Base>
         {cuts.map(o=><Subtraction key={o.id} position={[(o.t-.5)*L,o.sill+o.height/2-wh/2,0]}><boxGeometry args={[o.width,o.height,T*2]}/></Subtraction>)}
-       </Geometry><meshStandardMaterial color={FINISHES[home.finish]} emissive={on(w.id)?'#8a5a00':'#000'}/></mesh>})}
+       </Geometry><WallFinish finish={home.finish} color={FINISHES[home.finish]} w={L+T} h={wh} lit={on(w.id)}/></mesh>})}
+     <BathTiles home={home} level={n} max={open&&n===level?1.2:H}/>
      <Openings h={h} b={b} chhajja={home.chhajja} cut={open&&n===level} on={on}/>
      {h.items.filter(i=>!s.hidden[CATALOG[i.type].layer]).map(i=>{const v=drag?.id===i.id?drag:i,c=CATALOG[i.type]
       return <group key={i.id} userData={{pick:{id:i.id}}} position={[v.x,v.lift||0,v.z]} rotation-y={v.rot*Math.PI/180} onPointerDown={e=>{if(walk||before)return;e.stopPropagation();select(i.id);setDrag(i)}}>

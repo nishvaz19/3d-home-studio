@@ -9,7 +9,7 @@ if [[ "$MODE" != "--dry-run" && "$MODE" != "--apply" ]]; then
 fi
 
 # CLAUDE.md and docs/design-gallery.md are mandatory: they are checked here and never removed.
-required=(README.md resume.md docs/architecture.md sprint-plan.md feature-checklist.md CLAUDE.md docs/design-gallery.md)
+required=(README.md resume.md docs/architecture.md sprint-plan.md feature-checklist.md CLAUDE.md docs/design-gallery.md docs/requirements.md)
 for file in "${required[@]}"; do
   [[ -s "$file" ]] || { echo "Required consolidated document missing/empty: $file" >&2; exit 1; }
 done
@@ -19,7 +19,6 @@ done
 redundant=(
   HANDOFF.md
   RELEASE_NOTES.md
-  docs/requirements.md
   docs/sprintplan.md
   docs/implementation-status.md
   docs/design-component-library.md

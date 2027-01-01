@@ -106,4 +106,95 @@ export const SHAPES={
  septic_tank:(w,d,h)=>[B(w,h,d,0,h/2,0,'#8d877c'),...[-1,1].map(a=>C(.25,.05,a*w/4,h+.02,0,BLACK))]
 }
 
+// Detailed parts for items that were still plain boxes.
+const slab=(w,h,d,c,y=h/2,z=0,x=0)=>B(w,h,d,x,y,z,c)
+const plate=(c,face=BLACK,n=1)=>(w,d,h)=>[slab(w,h,d*.6,c,h/2,-d*.2),...range(n,i=>[B(w*.7/n,h*.45,d*.2,spread(n,w*.8,i),h/2,d*.2,face)])]
+const drawers=(n,c=WOOD)=>(w,d,h)=>[slab(w,h,d-.02,c,h/2,-.01),...range(n,i=>[B(w-.06,h/n-.03,.02,0,spread(n,h,i)+h/2,d/2-.01,DARK),B(w*.25,.02,.02,0,spread(n,h,i)+h/2,d/2+.01,BRASS)])]
+const doors=(n,c=WOOD)=>(w,d,h)=>cabinet(w,d,h,n,c)
+const shelves=(n,c=WOOD,load=CREAM)=>(w,d,h)=>[...[-1,1].map(a=>B(.04,h,d,a*(w/2-.02),h/2,0,c)),B(w,h,.02,0,h/2,-d/2+.01,DARK),...range(n+1,i=>[B(w,.03,d,0,.015+i*(h-.03)/n,0,c)]),...range(n,i=>[B(w*.5,(h/n)*.4,d*.6,(i%2?1:-1)*w*.15,i*h/n+(h/n)*.2+.03,0,load)])]
+const bars=(c,gap=.12)=>(w,d,h)=>[B(w,.04,d,0,h-.02,0,c),B(w,.04,d,0,.02,0,c),...range(Math.round(w/gap)+1,(i,n)=>[B(.018,h,.018,-w/2+i*w/(n-1),h/2,0,c)])]
+const glazed=(frame,n)=>(w,d,h)=>[B(w,h,d*.25,0,h/2,0,GLASS),...range(n+1,i=>[B(.05,h,d,-w/2+.025+i*(w-.05)/n,h/2,0,frame)]),B(w,.05,d,0,h-.025,0,frame),B(w,.05,d,0,.025,0,frame)]
+const seat=(c,arm,back=1)=>(w,d,h)=>[...legs(w,d,.2),B(w,.22,d,0,.31,0,c),B(w,h-.42,.16*back,0,(h+.42)/2,-d/2+.08,c),...(arm?[-1,1].map(a=>B(.14,.24,d-.16,a*(w/2-.07),.54,.08,c)):[])]
+const MORE={
+ nameplate:plate(BRASS,DARK), nameplate_zone:plate(WOOD,BRASS), bedside_charging:plate(WHITE,BLACK,2), switch_board:plate(WHITE,STEEL,4),
+ inverter_socket:plate(WHITE,'#c0392b'), heavy_socket:plate(WHITE,BLACK), socket:plate(WHITE,BLACK,2),
+ rcc_column:(w,d,h)=>[slab(w,h,d,'#a8a29a'),slab(w+.04,.08,d+.04,'#8d877c',.04)],
+ diya_zone:(w,d,h)=>[slab(w,h*.4,d,'#d8b25c'),...range(3,i=>[C(.04,h*.5,spread(3,w,i),h*.65,0,BRASS)])],
+ incense_vent:(w,d,h)=>[slab(w,h,d*.4,STEEL),...range(5,i=>[B(w*.8,.02,.02,0,.05+i*(h-.1)/4,d*.25,BLACK)])],
+ bell_hooks:(w,d,h)=>[B(w,.02,d,0,h-.01,0,BRASS),...range(5,i=>[C(.022,h*.6,spread(5,w,i),h*.35,0,BRASS)])],
+ mandir_backlight:(w,d,h)=>[slab(w,h,d,'#ffd9a0'),...jaali(w-.06,h-.06,d/2,.03,BRASS)],
+ pooja_drawers:drawers(3), trivet_drawer:drawers(4), locker_drawer:drawers(2,DARK), grinder_counter:(w,d,h)=>[...cabinet(w,d,h-.04,2),B(w,.04,d,0,h-.02,0,BLACK),C(.14,.18,0,h+.09,0,STEEL)],
+ twin_tap_sink:(w,d,h)=>[...cabinet(w,d,h-.05,2),B(w,.05,d,0,h-.025,0,STEEL),B(w*.55,.02,d*.6,0,h,0,BLACK),...[-1,1].map(a=>C(.018,.28,a*.12,h+.14,-d*.35,STEEL))],
+ thali_baskets:shelves(3,STEEL,STEEL), kitchen_loft:doors(4,CREAM), loft_module:doors(2), gas_lift_shutter:(w,d,h)=>[...cabinet(w,d,h,1,CREAM),B(w*.5,.03,.04,0,.06,d/2+.02,STEEL)],
+ dining_linen:drawers(3), thali_zone:shelves(4,WOOD,STEEL), saree_hanger:(w,d,h)=>[...shelves(1,WOOD,CLOTH)(w,d,h),...range(6,i=>[B(.08,h*.6,d*.7,spread(6,w-.1,i),h*.55,0,[CLOTH,GREEN,'#e8892b'][i%3])])],
+ mattress_niche:(w,d,h)=>[...shelves(1)(w,d,h),B(w-.1,h*.5,d-.05,0,h*.3,0,CREAM)],
+ health_faucet:(w,d,h)=>[C(.012,h*.7,0,h*.35,0,STEEL),C(.025,h*.25,0,h*.82,d*.2,STEEL),C(.04,.01,0,.05,0,STEEL)],
+ backsplash:(w,d,h)=>[slab(w,h,d,CREAM),...range(Math.round(w/.3),(i,n)=>[B(.008,h,.005,-w/2+(i+1)*w/(n+1),h/2,d/2,STEEL)]),B(w,.008,.005,0,h/2,d/2,STEEL)],
+ waterproof_marker:(w,d,h)=>[slab(w,h,d,'#2474c4'),C(w/5,h+.01,0,h/2,0,WHITE)],
+ theatre_screen:(w,d,h)=>[slab(w,h,d*.6,BLACK),slab(w-.12,h-.12,.01,WHITE,h/2,d/2)],
+ broom_cabinet:(w,d,h)=>[...cabinet(w,d,h,2,CREAM),...range(4,i=>[B(w*.7,.012,.01,0,h*.82+i*.05,d/2+.01,STEEL)])],
+ crib:(w,d,h)=>[...legs(w,d,h),B(w-.08,.14,d-.08,0,h*.4,0,CREAM),...[-1,1].flatMap(a=>range(9,i=>[B(.02,h*.5,.02,a*(w/2-.03),h*.72,-d/2+.08+i*(d-.16)/8,WOOD)])),...[-1,1].map(b=>B(w,h*.5,.03,0,h*.72,b*(d/2-.02),WOOD))],
+ armchair:seat('#5f7f6a',true), recliner:(w,d,h)=>[...seat('#5b4636',true)(w,d*.75,h),B(w-.3,.12,d*.25,0,.3,d*.4,'#5b4636')],
+ tv_unit:drawers(2), bookshelf:shelves(4,WOOD,'#7f93b8'), shoe_rack:shelves(3,WOOD,BLACK), dresser:drawers(4),
+ nightstand:(w,d,h)=>[...legs(w,d,.12),...drawers(2)(w,d,h-.12).map(p=>[...p.slice(0,4),p[4]+.12,...p.slice(5)])],
+ dining_chair:seat(DARK,false,.35), office_chair:(w,d,h)=>[C(w*.4,.04,0,.05,0,BLACK),C(.03,.38,0,.26,0,STEEL),B(w*.8,.09,d*.8,0,.48,0,BLACK),B(w*.7,h-.6,.08,0,(h+.6)/2,-d*.35,BLACK),...[-1,1].map(a=>B(.06,.04,d*.5,a*w*.45,.68,0,BLACK))],
+ pooja_unit:(w,d,h)=>[...cabinet(w,d,h*.45,2),...[-1,1].map(a=>C(.025,h*.42,a*(w/2-.06),h*.66,d/2-.06,BRASS)),B(w,h*.42,.02,0,h*.66,-d/2+.02,CREAM),B(w,.06,d,0,h*.9,0,DARK),C(.08,h*.08,0,h*.96,0,BRASS)],
+ kitchen_island:(w,d,h)=>[...cabinet(w,d-.1,h-.05,3,CREAM),B(w,.05,d,0,h-.025,0,BLACK)],
+ oven_unit:(w,d,h)=>[slab(w,h,d,STEEL),B(w*.8,h*.45,.02,0,h*.4,d/2,BLACK),B(w*.65,.03,.04,0,h*.68,d/2+.02,BLACK),...range(3,i=>[C(.025,.03,-.15+i*.15,h*.85,d/2,BLACK)])],
+ shower_cubicle:(w,d,h)=>[B(w,.08,d,0,.04,0,WHITE),...[-1,1].flatMap(a=>[-1,1].map(b=>B(.04,h,.04,a*(w/2-.02),h/2,b*(d/2-.02),STEEL))),B(.02,h-.15,d-.06,-w/2+.02,h/2+.05,0,GLASS),B(w-.06,h-.15,.02,0,h/2+.05,-d/2+.02,GLASS),C(.1,.03,0,h-.08,-d/4,STEEL)],
+ bathtub:(w,d,h)=>[B(w,.12,d,0,.06,0,WHITE),...[-1,1].map(b=>B(w,h-.12,.09,0,(h+.12)/2,b*(d/2-.045),WHITE)),...[-1,1].map(a=>B(.09,h-.12,d-.18,a*(w/2-.045),(h+.12)/2,0,WHITE)),C(.02,.18,-w/2+.05,h+.09,0,STEEL)],
+ wardrobe:doors(3), fridge:(w,d,h)=>[slab(w,h,d,STEEL),B(w,.012,.01,0,h*.65,d/2,BLACK),...[.5,.8].map(y=>B(.025,h*.22,.04,w*.35,h*y,d/2+.02,BLACK))],
+ light:(w,d,h)=>[C(w/2,h*.5,0,h*.75,0,WHITE),C(w*.4,h*.5,0,h*.25,0,'#fff2c0')], tap:(w,d,h)=>[C(.025,h,0,h/2,-d/4,STEEL),B(.035,.03,d*.6,0,h-.02,0,STEEL)],
+ drain:(w,d,h)=>[C(w/2,h,0,h/2,0,STEEL),...range(5,i=>[B(w*.7,.004,.012,0,h,-d*.25+i*d/8,BLACK)])],
+ fan:(w,d,h)=>[C(w*.09,h,0,h/2,0,'#6e4a34'),C(.015,.2,0,h+.1,0,STEEL),B(w*.38,.015,.12,w*.28,h/2,0,'#6e4a34'),B(w*.38,.015,.12,-w*.28,h/2,0,'#6e4a34'),B(.12,.015,d*.38,0,h/2,d*.28,'#6e4a34'),B(.12,.015,d*.38,0,h/2,-d*.28,'#6e4a34')],
+ nx028:(w,d,h)=>[C(w/2,h*.35,0,h*.17,0,'#9a5b3c'),C(.06,h*.5,0,h*.55,0,DARK),C(w*.38,h*.3,0,h*.82,0,GREEN)],
+ nx033:(w,d,h)=>[slab(w,h,d*.4,DARK,h/2,-d*.3),...range(6,j=>range(8,i=>[C(.08,d*.5,spread(8,w,i),spread(6,h,j)+h/2,0,(i+j)%2?GREEN:'#5f8f3a')]))],
+ nx036:glazed(WHITE,4), nx040:(w,d,h)=>[...glazed(WOOD,2)(w,.1,h),B(w,.05,d,0,.025,0,WOOD)],
+ nx044:(w,d,h)=>[...[-1,1].map(a=>B(.12,h,d,a*(w/2-.06),h/2,0,DARK)),B(w,.16,d,0,h-.08,0,DARK),...range(6,i=>[C(.03,d,spread(6,w-.2,i),h-.08,.01,BRASS)])],
+ nx049:(w,d,h)=>[...plate(WOOD,BRASS)(w,d,h*.75),C(.03,.04,0,h*.92,d*.5,'#ffe08a')],
+ nx056:(w,d,h)=>[...range(3,i=>[B(w,.06,d,0,spread(3,h,i)+h/2,0,BRASS)])], nx057:plate(STEEL,BRASS), nx059:(w,d,h)=>[slab(w,h,d,BLACK)],
+ nx069:(w,d,h)=>[slab(w,h*.5,d,STEEL,h*.75),...range(6,i=>[C(.018,h*.4,spread(6,w,i),h*.3,0,'#ffd27a')])], nx080:plate(STEEL,WHITE,3),
+ nx085:(w,d,h)=>[...top(w*.5,d*.8,h*.65),...[-1,1].flatMap(a=>[B(.3,.06,.35,a*(w/2-.15),.42,0,CLOTH),B(.05,.4,.35,a*(w/2-.03),.65,0,DARK),B(.22,.39,.28,a*(w/2-.15),.2,0,WOOD)]),C(.07,.1,0,h*.65+.05,0,WHITE)],
+ nx087:bars(BLACK,.11), nx093:bars('#8d949c',.08), nx150:bars(GREEN,.15),
+ nx090:(w,d,h)=>MORE.fan(w,d,h), nx101:(w,d,h)=>[...[-1,1].map(a=>C(.008,h,a*w*.4,h/2,0,STEEL)),...range(5,i=>[B(w,.02,.02,0,.02,-d/2+.05+i*(d-.1)/4,STEEL)])],
+ nx138:(w,d,h)=>['#6b6e73','#9b8f80','#5a3a30',GREEN].map((c,i)=>B(w-i*.12,h/4,d-i*.12,0,spread(4,h,i)+h/2,0,c)),
+ nx139:(w,d,h)=>[C(w*.3,h*.75,0,h*.37,0,GLASS),C(w*.22,h*.45,0,h*.23,0,'#2f8fbf'),C(w*.4,h*.1,0,h*.8,0,WHITE)],
+ nx142:glazed(STEEL,3), nx146:(w,d,h)=>[C(w/2,h*.9,0,h*.45,0,'#2f6f9f'),C(w/5,h*.1,0,h*.95,0,BLACK),C(.04,.12,0,.12,d/2,STEEL)],
+ nx180:(w,d,h)=>[slab(w,h,d,'#d9342b')], nx079:(w,d,h)=>[slab(w,h*.6,d,GREEN),slab(w-.15,h*.4,d-.15,CREAM,h*.8),slab(w-.35,h*.2,d-.3,GREEN,h)],
+ nx079b:(w,d,h)=>[B(w,.04,d,0,.02,0,WOOD),B(.05,h*.75,.03,0,h*.62,-d/4,DARK),B(w*.4,.05,.03,0,h*.78,-d/4,DARK),...[-1,1].map(a=>C(.02,.14,a*w*.35,.11,0,CREAM))],
+ nx079c:(w,d,h)=>[...top(w*.8,d*.7,h*.65),B(w,.05,d,0,h*.75,0,'#d9a441'),B(w*.7,h*.18,d*.6,0,h*.87,0,CREAM)],
+ nx156:(w,d,h)=>[...glazed(WHITE,2)(w,d,h),B(w-.1,h-.1,.01,0,h/2,d*.35,GLASS)], nx159:doors(2,'#8b6a45')
+}
+for(const [k,make] of Object.entries(MORE))SHAPES[k]||=make
+
+// Luxury bathroom range
+const PAN='#f8f8f6',GOLD='#c9a227',WATER='#8fd3e8'
+const tub=(w,d,h,base=.1)=>[B(w-.12,base,d-.12,0,base/2,0,PAN),B(w,.08,d,0,base+.04,0,PAN),...[-1,1].map(b=>B(w,h-base,.08,0,(h+base)/2,b*(d/2-.04),PAN)),...[-1,1].map(a=>B(.08,h-base,d-.16,a*(w/2-.04),(h+base)/2,0,PAN)),B(w-.16,.01,d-.16,0,h*.72,0,WATER)]
+const cubicle=(w,d,h,c=STEEL)=>[B(w,.06,d,0,.03,0,PAN),...[-1,1].flatMap(a=>[-1,1].map(b=>B(.04,h,.04,a*(w/2-.02),h/2,b*(d/2-.02),c))),B(w-.08,h-.12,.015,0,h/2+.03,-d/2+.02,GLASS),B(.015,h-.12,d-.08,-w/2+.02,h/2+.03,0,GLASS),B(w-.08,.04,.04,0,h-.02,d/2-.02,c),C(.12,.03,0,h-.1,-d/4,c)]
+const pan=(w,d,h,y0=0)=>[B(w*.8,h*.6,d*.7,0,y0+h*.3,d*.05,PAN),B(w,h*.22,d*.8,0,y0+h*.7,d*.1,PAN),B(w*.9,h*.08,d*.75,0,y0+h*.85,d*.1,'#e9e9e6')]
+Object.assign(SHAPES,{
+ lux_wall_wc:pan, lux_smart_wc:(w,d,h)=>[...pan(w,d,h),B(w,h,d*.18,0,h/2,-d*.41,PAN),B(w*.2,.01,.06,w*.3,h*.92,d*.1,BLACK)],
+ lux_bidet:(w,d,h)=>[...pan(w,d,h*.85),C(.015,h*.15,0,h*.92,-d*.25,GOLD)], lux_urinal:(w,d,h)=>[B(w,h,d*.25,0,h/2,-d*.37,PAN),B(w*.8,h*.4,d*.6,0,h*.25,d*.1,PAN)],
+ lux_counter_basin:(w,d,h)=>[B(w,h*.3,d,0,h*.15,0,'#e4ded2'),...[-1,1].map(a=>B(.04,h*.7,d,a*(w/2-.02),h*.65,0,'#e4ded2')),...[-1,1].map(b=>B(w,h*.7,.04,0,h*.65,b*(d/2-.02),'#e4ded2'))],
+ lux_pedestal_basin:(w,d,h)=>[C(w*.22,h*.8,0,h*.4,0,PAN),C(w/2,h*.2,0,h*.9,0,PAN),C(w*.4,.01,0,h,0,WATER)],
+ lux_double_vanity:(w,d,h)=>[...cabinet(w,d,h-.15,4,DARK),B(w,.05,d,0,h-.125,0,'#e4ded2'),...[-1,1].flatMap(a=>[C(.18,.1,a*w*.25,h-.05,.02,PAN),C(.015,.22,a*w*.25,h,-d*.32,GOLD)])],
+ lux_freestanding_tub:(w,d,h)=>tub(w,d,h), lux_whirlpool:(w,d,h)=>[...tub(w,d,h,.25),...range(6,i=>[C(.025,.02,spread(3,w*.6,i%3),h*.74,(i<3?-1:1)*d*.28,STEEL)])],
+ lux_walkin_shower:(w,d,h)=>[B(w,.04,d,0,.02,0,'#55585e'),B(w*.65,h,.02,-w*.17,h/2,d/2-.02,GLASS),B(.015,h,d,-w/2+.01,h/2,0,GLASS),C(.015,h,-w*.2,h/2,-d/2+.03,GOLD),C(.15,.02,-w*.2,h-.01,-d*.2,GOLD)],
+ lux_steam_cabin:(w,d,h)=>[...cubicle(w,d,h),B(w-.1,.1,.3,0,.45,-d/2+.18,WOOD),B(.25,.35,.04,w*.3,1.2,-d/2+.05,BLACK)],
+ lux_sauna:(w,d,h)=>[B(w,.08,d,0,.04,0,WOOD),B(w,h,.06,0,h/2,-d/2+.03,'#b08d4f'),...[-1,1].map(a=>B(.06,h,d,a*(w/2-.03),h/2,0,'#b08d4f')),B(w,.06,d,0,h-.03,0,'#b08d4f'),...[.45,.9].map((y,i)=>B(w-.12,.08,.4,0,y,-d/2+.5-i*.22,WOOD)),B(.35,.5,.3,w*.28,.33,d*.22,BLACK),B(w*.5,h-.2,.02,-w*.2,h/2,d/2-.02,GLASS)],
+ lux_rain_shower:(w,d,h)=>[B(w,.025,d,0,.012,0,GOLD),C(.015,h,0,h/2,0,GOLD)],
+ lux_shower_panel:(w,d,h)=>[B(w,h,d*.4,0,h/2,-d*.3,STEEL),...[.35,.5,.65].map(k=>C(.035,.02,0,h*k,0,BLACK)),B(w*.7,.03,d,0,h-.04,0,STEEL),B(.08,.04,.05,0,h*.18,0,GOLD)],
+ lux_hand_shower:(w,d,h)=>[C(.012,h,0,h/2,-d*.3,GOLD),B(.04,.04,d*.7,0,h*.75,0,GOLD),C(.045,.04,0,h*.8,d*.3,GOLD)],
+ lux_basin_mixer:(w,d,h)=>[C(.022,h,0,h/2,-d*.3,GOLD),B(.03,.025,d*.7,0,h-.05,.02,GOLD),B(.015,.06,.015,0,h,-d*.3,GOLD)],
+ lux_tub_filler:(w,d,h)=>[C(.07,.03,0,.015,0,GOLD),C(.025,h,0,h/2,0,GOLD),B(.04,.035,d*.8,0,h-.02,d*.35,GOLD)],
+ lux_flush_plate:(w,d,h)=>[B(w,h,d,0,h/2,0,STEEL),...[-1,1].map(a=>B(w*.4,h*.7,.01,a*w*.22,h/2,d/2,WHITE))],
+ lux_led_mirror:(w,d,h)=>[B(w,h,d*.4,0,h/2,-d*.3,'#fff2c0'),B(w-.08,h-.08,d*.4,0,h/2,.01,GLASS)],
+ lux_mirror_cabinet:(w,d,h)=>[B(w,h,d,0,h/2,0,WHITE),...[-1,1].map(a=>B(w/2-.02,h-.03,.01,a*w/4,h/2,d/2,GLASS))],
+ lux_towel_warmer:(w,d,h)=>[...[-1,1].map(a=>C(.018,h,a*(w/2-.02),h/2,0,STEEL)),...range(6,i=>[B(w,.022,.022,0,.06+i*(h-.12)/5,0,STEEL)]),B(w*.7,h*.35,.04,0,h*.6,.03,WHITE)],
+ lux_accessory_set:(w,d,h)=>[C(.07,.012,-w*.35,h*.6,0,GOLD),B(.03,.05,d,0,h*.7,0,GOLD),B(.16,.02,d,w*.33,h*.4,0,GOLD),C(.035,.09,w*.33,h*.55,0,WHITE)],
+ lux_niche_shelf:(w,d,h)=>[B(w,h,.02,0,h/2,-d/2+.01,'#ffd27a'),...[0,h/2,h-.02].map(y=>B(w,.02,d,0,y+.01,0,STEEL)),...range(3,i=>[C(.03,.12,spread(3,w*.8,i),h/2+.08,0,GREEN)])],
+ lux_teak_bench:(w,d,h)=>[...range(5,i=>[B(w,.03,d/6,0,h-.015,spread(5,d,i),WOOD)]),...[-1,1].map(a=>B(.05,h-.03,d,a*(w/2-.08),(h-.03)/2,0,DARK))],
+ lux_linen_tower:(w,d,h)=>cabinet(w,d,h,1,DARK)
+})
+
 for(const [k,,,,,,,,p] of CRIBS)SHAPES[k]=(w,d,h)=>p.map(([a,b,c,x,y,z,col])=>[a*w,b*h,c*d,x*w,y*h,z*d,col])

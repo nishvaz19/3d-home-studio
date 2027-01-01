@@ -54,5 +54,8 @@ export function sizeWaterPipe(input={}) {
  const flow=Number(input.flowLs),velocity=Number(input.velocityMs??1),length=Number(input.lengthM||0),roughness=Number(input.roughnessMm??1.5)
  if(![flow,velocity,length,roughness].every(Number.isFinite)||flow<0||velocity<=0||length<0||roughness<0)throw new Error('Pipe sizing inputs are outside valid ranges.')
  const diameter=flow===0?0:Math.sqrt(4*(flow/1000)/(Math.PI*velocity))*1000
- return {flowLs:flow,velocityMs:velocity,internalDiameterMm:diameter,nominalNextSizeMm:[15,20,25,32,40,50,63,75,90,110,125,160,200].find(x=>x>=diameter)||null,lengthM:length,roughnessMm:roughness,review:'Preliminary velocity-based bore only; calculate pressure loss, fittings, residual pressure, water hammer and local code requirements before construction.'}
+ const bore=[15,20,25,32,40,50,63,75,90,110,125,160,200].find(x=>x>=diameter)
+ // Hazen-Williams friction loss, C=150 (CPVC/PVC), nominal size taken as the bore; fittings not included
+ const headLossM=flow&&bore?10.67*length*Math.pow(flow/1000,1.852)/(Math.pow(150,1.852)*Math.pow(bore/1000,4.87)):0
+ return {headLossM,pressureLossKPa:headLossM*9.81,flowLs:flow,velocityMs:velocity,internalDiameterMm:diameter,nominalNextSizeMm:[15,20,25,32,40,50,63,75,90,110,125,160,200].find(x=>x>=diameter)||null,lengthM:length,roughnessMm:roughness,review:'Preliminary velocity-based bore only; calculate pressure loss, fittings, residual pressure, water hammer and local code requirements before construction.'}
 }

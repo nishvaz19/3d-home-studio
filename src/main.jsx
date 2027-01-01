@@ -28,6 +28,7 @@ import Rooms from './components/Rooms.jsx'
 import Gate from './components/Gate.jsx'
 import {api,useSession,LOCAL} from './utils/session.js'
 import Business from './components/Business.jsx'
+import BathStudio from './components/BathStudio.jsx'
 import QuotePDF from './components/QuotePDF.jsx'
 import {GROUPS} from './utils/quote.js'
 import Drafter from './components/2d/Drafter.jsx'
@@ -137,6 +138,7 @@ function App(){
     <div className="pane" hidden={tab!=='Tools'}>
      {group('All design options',<Wizard steps={STEPS} review={false}/>)}
      {group('Rooms and layout',<Rooms/>)}
+    {group('Bathroom studio',<BathStudio/>)}
      {group('Mini-Drafter · 3D to 2D',<button className="workspace-open" onClick={()=>setTab('Workspace')}>Open unified Design · Draft · Engineer · Estimate workspace</button>,true)}
      {group('Vastu, export and share',<India view={view}/>)}
      {group('More design options',<Backlog/>)}
