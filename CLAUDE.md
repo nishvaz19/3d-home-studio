@@ -47,3 +47,10 @@ chunks. Earlier browser passes stay, marked "carried". Run the new or edited spe
 
 ## New feature routine
 New feature: write its spec (sign in first), then `bash scripts/feature-check.sh <spec> ["chunk" ...]`. It runs unit, build, the new spec and 4 critical chunks (default: propagation, api, services, wizard step 1). About 4 minutes; run it in your own terminal. Carried chunks are unverified until the release-day full run.
+
+## Standing baseline rules
+- Documentation images are WebP; diagrams are SVG. Each picture appears once in `README.md` and shows something new.
+- Each topic has one home (see the README documentation map). Do not copy long text between files.
+- After a documentation or image change run `./scripts/cleanup.sh` and fix what it reports.
+- Claim "tested" only for behaviour a test actually exercised.
+- Estimates shown to customers or officials state their range, exclusions and that rates are placeholders.

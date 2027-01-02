@@ -37,6 +37,23 @@ These plan sheets are illustrative sample layouts, not measurements from a live 
 
 Signature design and regional catalogue assets are maintained under `src/catalog/` and `public/designs/`.
 
+## Budget brief for officials and commercial sponsors
+
+![From one home design to a programme budget range](docs/budget-flow.svg)
+
+In the staff **Quote** tab, **Official budget brief** turns the priced home into a programme budget: number of homes, site works, escalation and a -20% / +30% range, downloadable as text. It is for early discussion before a project is approved. Rates are placeholders, and land and finance are excluded.
+
+## Documentation map
+
+| Need | Document |
+|---|---|
+| Architecture and boundaries | [docs/architecture.md](docs/architecture.md) |
+| Requirements and status | [requirements](docs/requirements.md), [status](docs/requirement-status.md) |
+| Design gallery | [docs/design-gallery.md](docs/design-gallery.md) |
+| Testing | [coverage](docs/test-coverage.md), [latest status](TEST-STATUS.md) |
+| Working rules | [CLAUDE.md](CLAUDE.md) |
+| History and planning | [resume](resume.md), [sprint plan](sprint-plan.md), [feature checklist](feature-checklist.md), [audit log](audit-log.md) |
+
 ## Quick start
 
 **Requirements:** Node.js 22 or later.

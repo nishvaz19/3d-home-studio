@@ -73,7 +73,7 @@ export default function Plan({tool,zoom=1,feet,floorVisible=true}){
   onPointerUp={()=>{if(drag?.moved){const {moved,...i}=drag;place(i)}setDrag(null)}}
   onDragOver={e=>e.preventDefault()} onDrop={e=>{const type=e.dataTransfer.getData('type');if(CATALOG[type])place({id:crypto.randomUUID(),type,rot:0,...at(e)})}}>
   <defs>
-   <pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#c5cec3" strokeWidth=".02"/></pattern>
+   <pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M.1 0V1M.2 0V1M.3 0V1M.4 0V1M.5 0V1M.6 0V1M.7 0V1M.8 0V1M.9 0V1M0 .1H1M0 .2H1M0 .3H1M0 .4H1M0 .5H1M0 .6H1M0 .7H1M0 .8H1M0 .9H1" fill="none" stroke="#c5cec3" strokeWidth=".005"/><path d="M1 0H0V1" fill="none" stroke="#aab8a8" strokeWidth=".02"/></pattern>
    <pattern id="architectural-floor" width={pattern.width} height={pattern.height} patternUnits="userSpaceOnUse"><rect width={pattern.width} height={pattern.height} fill={pattern.background}/><g fill="none" stroke="#574b40" strokeWidth=".018" opacity={/plank|bamboo|wood|sheesham|teak/i.test(all.floor||'')?'.32':'.22'}>{pattern.lines}</g></pattern>
    {floorPath&&<clipPath id="architectural-footprint"><path d={floorPath}/></clipPath>}
   </defs>
@@ -111,6 +111,9 @@ export default function Plan({tool,zoom=1,feet,floorVisible=true}){
    return <rect key="clear" aria-label="Clearance guide" x={-c.w/2} y={c.d/2} width={c.w} height={need} fill="#2f9d55" opacity=".25" transform={`translate(${i.x} ${i.z}) rotate(${-i.rot})`} pointerEvents="none"/>})}
   <g aria-label="Compass" transform={`translate(-.4 -.4) rotate(${-(all.north||0)})`}><circle r=".45" fill="#fff" stroke="#8b4a32" strokeWidth=".03"/><path d="M0 -.4L.12 0H-.12Z" fill="#c0392b"/><text y="-.45" textAnchor="middle" style={{fontSize:'.25px'}}>N</text></g>
   {(()=>{const b=bounds(home.walls);if(!b)return null;const w=b.x2-b.x1,d=b.z2-b.z1,yy=b.z1-.65,xx=b.x1-.65;return <g className="overall-dimensions" pointerEvents="none" fill="none" stroke="currentColor" strokeWidth=".018"><path d={`M ${b.x1} ${yy+.12}V${yy-.12} M ${b.x2} ${yy+.12}V${yy-.12} M ${b.x1} ${yy}H${b.x2} M ${xx-.12} ${b.z1}H${xx+.12} M ${xx-.12} ${b.z2}H${xx+.12} M ${xx} ${b.z1}V${b.z2}`} /><g fill="currentColor" stroke="none"><text x={(b.x1+b.x2)/2} y={yy-.12} textAnchor="middle">{feet?`${(w*3.28084).toFixed(1)} ft`:`${w.toFixed(2)} m`}</text><text x={xx-.12} y={(b.z1+b.z2)/2} textAnchor="middle" transform={`rotate(-90 ${xx-.12} ${(b.z1+b.z2)/2})`}>{feet?`${(d*3.28084).toFixed(1)} ft`:`${d.toFixed(2)} m`}</text></g></g>})()}
+  <g className="plan-grid" pointerEvents="none"><rect x="-1" y="-1" width="16" height="12" fill="url(#g)" opacity=".35"/>
+   {Array.from({length:15},(_,i)=><text key={'x'+i} x={i} y="-.7" fontSize=".2" textAnchor="middle">{i} m</text>)}
+   {Array.from({length:10},(_,i)=><text key={'y'+i} x="-.65" y={i+.07} fontSize=".2" textAnchor="middle">{i+1>1?i:''}</text>)}</g>
   <g className="plan-scale" transform="translate(10.5 10.2)" pointerEvents="none"><path d="M0 0H2 M0 -.08V.08 M1 -.08V.08 M2 -.08V.08" strokeWidth=".035"/><text x="1" y="-.16" textAnchor="middle">2 m</text></g>
   {start&&<circle cx={start.x} cy={start.z} r=".12" fill="#d9a441"/>}
  </svg>

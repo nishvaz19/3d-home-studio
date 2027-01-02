@@ -29,6 +29,7 @@ import Gate from './components/Gate.jsx'
 import {api,useSession,LOCAL} from './utils/session.js'
 import Business from './components/Business.jsx'
 import BathStudio from './components/BathStudio.jsx'
+import OfficialBrief from './components/OfficialBrief.jsx'
 import QuotePDF from './components/QuotePDF.jsx'
 import {GROUPS} from './utils/quote.js'
 import Drafter from './components/2d/Drafter.jsx'
@@ -154,6 +155,7 @@ function App(){
      <td><input aria-label={`Rate for ${r.name}`} type="number" placeholder={r.rate} value={rates[r.key]??''} onChange={e=>setRates({...rates,[r.key]:e.target.value})}/></td>
      <td>{inr(r.amount)}</td></tr>)}</tbody>}))(rows)}</table>
     <strong>Items {inr(price.subtotal)} + fees and GST = total {inr(price.total)}</strong></div>}</section>,true)}
+     {group('Official budget brief',<OfficialBrief unitCost={price.total}/>)}
      {group('Business',<Business rows={rows} grand={price.total}/>)}
      {group('Office',<Office/>)}
     </div>}
